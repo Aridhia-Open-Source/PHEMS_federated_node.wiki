@@ -1,4 +1,3 @@
-# Federated Node Deployment Instructions
 
 ### Prerequisite
 The federated node is deployed as an Helm Chart, so helm should be installed in your system.
