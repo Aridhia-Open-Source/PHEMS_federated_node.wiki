@@ -17,3 +17,42 @@ You will need a set of credentials, which are stored in a kubernetes secret
 kubectl -n argocd get secret argocd-initial-admin-secret -o json | jq -r '.data | .[] |= @base64d'
 ```
 Note that this should be used as a temporary password, and should be changed after the first login. More details in the [ArgoCD official docs](https://github.com/argoproj/argo-cd/blob/master/docs/getting_started.md)
+
+# Add an application
+In terms of Argo ecosystem, an application can be interchangeably used as deployment. This can be done in two ways:
+- via the CLI using a `.yaml` file
+- via the UI
+
+Most cases within the Federated Node we will be dealing with an helm chart as an application.
+
+## Via UI
+Once logged in, you will be greeted with this screen:
+
+![1 - First step](https://github.com/user-attachments/assets/3fe69450-7918-4454-a361-e61ffacd7d68)
+---
+
+By clicking on `Create application`, the following will appear:
+![2 - config1](https://github.com/user-attachments/assets/f709c632-4976-4a04-ab11-466533c3a616)
+- Fill up the form, by setting the `Application Name` to something it can be recognized.
+- Set the project name to `default`, it should be a dropdown menu.
+- Set the sync policy to `Manual` if you want to have control when to perform an update, or `Automatic` if you want to install them as they come
+---
+
+This section is mostly autocomplete/dropdown choices
+![3 - sources](https://github.com/user-attachments/assets/75601bcc-aae3-4a3a-8355-4681363cb2e9)
+- Set the repository name to the `PHEMS_federated_node` option
+- `Revision` in case of a git repository refers to the branch you want to monitor and pull changes from, let's say this is going to be `main`. Deleting the existing field value `HEAD` will prompt with all the available branches
+- `Path` will be updated automatically after the `Revision`. Argo will autodetect suitable paths, at this time should be `k8s/federated-node`
+
+---
+
+Here we should tell where to install the application
+![4 - destination](https://github.com/user-attachments/assets/a0d5d029-ef42-4756-8f1c-bb44a5889b84)
+- `Cluster URL` should be the only available choice `https://kubernetes.default.svc`.
+- Namespace should be the base where the application will be installed to. Set it to `default` (no autocomplete here) if no preference.
+---
+
+Here we set the specific helm chart related configuration
+![5 - helm](https://github.com/user-attachments/assets/8e032dd4-34d3-4c9e-ad48-27b1f9398bc0)
+
+in the red-highlighted box the contents of the `values.yaml` file should be pasted. These values should be set if they differ from the default ones. For more info, have a look at the [deployment instructions](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/DEPLOYMENT.md)
