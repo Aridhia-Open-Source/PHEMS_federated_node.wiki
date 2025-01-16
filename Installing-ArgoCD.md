@@ -25,7 +25,7 @@ In terms of Argo ecosystem, an application can be interchangeably used as deploy
 
 Most cases within the Federated Node we will be dealing with an helm chart as an application.
 
-## Via UI
+## Via the UI
 Once logged in, you will be greeted with this screen:
 
 ![1 - First step](https://github.com/user-attachments/assets/3fe69450-7918-4454-a361-e61ffacd7d68)
@@ -55,4 +55,33 @@ Here we should tell where to install the application
 Here we set the specific helm chart related configuration
 ![5 - helm](https://github.com/user-attachments/assets/8e032dd4-34d3-4c9e-ad48-27b1f9398bc0)
 
-in the red-highlighted box the contents of the `values.yaml` file should be pasted. These values should be set if they differ from the default ones. For more info, have a look at the [deployment instructions](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy)
+in the red-highlighted box the contents of the `values.yaml` file should be pasted. These values should be set if they differ from the default ones. For more info, have a look at the [deployment instructions](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy#valuesyaml)
+
+## Via the CLI
+
+It would be preferable for the CLI to be installed (The CLI should be installed as part of the argo installation script). This can be verified by running:
+```sh
+argocd version
+```
+if succesful something like this should be returned
+```
+argocd: v2.13.1+af54ef8
+  BuildDate: 2024-11-20T16:54:29Z
+  GitCommit: af54ef8db5adfa77a08d4d05b1318a2198084c22
+  GitTreeState: clean
+  GoVersion: go1.22.9
+  Compiler: gc
+  Platform: linux/amd64
+```
+
+To add an application you would need a `yaml` file representing the app, an example is provided [here](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/install_argocd/fn_application.yaml)
+
+Once this file exists with the appropriate contents
+```sh
+argocd app create <application-name> --file <path-to-yaml-file>
+```
+Or
+```sh
+kubectl apply -f fn_application.yaml
+```
+More details [here](https://argo-cd.readthedocs.io/en/stable/user-guide/commands/argocd_app_create/)
