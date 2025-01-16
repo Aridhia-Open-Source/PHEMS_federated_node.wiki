@@ -55,4 +55,4 @@ Here we should tell where to install the application
 Here we set the specific helm chart related configuration
 ![5 - helm](https://github.com/user-attachments/assets/8e032dd4-34d3-4c9e-ad48-27b1f9398bc0)
 
-in the red-highlighted box the contents of the `values.yaml` file should be pasted. These values should be set if they differ from the default ones. For more info, have a look at the [deployment instructions](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/main/DEPLOYMENT.md)
+in the red-highlighted box the contents of the `values.yaml` file should be pasted. These values should be set if they differ from the default ones. For more info, have a look at the [deployment instructions](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy)
