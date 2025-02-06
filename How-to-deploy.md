@@ -3,17 +3,18 @@
 The federated node is deployed as an Helm Chart, so helm should be installed in your system.
 
 See their installation instructions [here](https://helm.sh/docs/intro/install/).
-
 ### Setup helm repo
 ```sh
-helm repo add federated-node https://gitlab.com/api/v4/projects/aridhia%2Ffederated-node/packages/helm/stable
-```
-If you want to run a development chart
-```sh
-helm repo add federated-node https://gitlab.com/api/v4/projects/aridhia%2Ffederated-node/packages/helm/develop
+helm repo add federated-node https://aridhia-open-source.github.io/PHEMS_federated_node
+
+# Check available releases
+helm search repo federated-node --versions
+
+# If you want to check development builds
+helm search repo federated-node --devel --versions
 ```
 
-Now you should be all set to pull the chart from gitLab.
+Now you should be all set to pull the chart from github.
 
 ### Pre-existing Secrets (optional)
 In order to not store credentials in plain text within the `values.yaml` file, there is an option to pre-populate secrets in a safe matter.
