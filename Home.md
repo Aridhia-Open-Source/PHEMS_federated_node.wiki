@@ -31,7 +31,7 @@ The Common API provides the structure of the API calls, Keycloak is used for tok
 Licences for the component projects can be found [here](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/sub-licenses).
 # Deployment
 
-See the [DEPLOYMENT](./DEPLOYMENT.md) document.
+See the [DEPLOYMENT](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy) document.
 
 # Update
 ```sh
