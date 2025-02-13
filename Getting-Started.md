@@ -89,8 +89,7 @@ curl --location "https://$HOSTNAME/datasets/token_transfer" \
 
 ## Create a task/analysis
 Only administrators or other approved users can trigger a task:
-```
-a```sh
+```sh
 curl --location "https://$HOSTNAME/tasks/" \
 --header 'Content-Type: application/json' \
 --header "Authorization: $TOKEN" \
