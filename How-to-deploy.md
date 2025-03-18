@@ -23,7 +23,6 @@ Just keep in mind that some characters need to be escaped. i.e. `"` has to be `\
 
 The secrets to be created are:
 - Db credentials for the FN webserver to use (not where the dataset is)
-- CR credentials (for the basic ghcr.io repo, you can create a personal access token with the `repo` and `write:packages` permissions. Use the generated token as password, and your github username)
 - Azure storage account credentials (if used)
 
 If you plan to deploy on a dedicated namespace, create it manually first or the secrets creation will fail
@@ -31,7 +30,7 @@ If you plan to deploy on a dedicated namespace, create it manually first or the 
 kubectl create namespace <new namespace name>
 ```
 
-__Please keep in mind that every secret value has to be a base64 encoded string.__ It can be achieved with the following command:
+__Please keep in mind that every secret value has to be a base64 encoded string if using the yaml templates. Via command line this conversion is done for you__ It can be achieved with the following command:
 ```sh
 echo -n "value" | base64
 ```
@@ -141,26 +140,6 @@ storage:
     secretName: <secret name here>
     shareName: files
 ```
-
-#### CRs
-```yaml
-registries:
-# env specific
-  - url: .azurecr.io
-    email: ''
-    secret:
-      name: <secret name here>
-      userKey: username
-      passKey: password
-# from the lastpass note
-  - url: ghcr.io
-    secret:
-      name: <secret name here>
-      userKey: username
-      passKey: password
-    email: ''
-```
-
 
 ### Deployment command
 ```sh
