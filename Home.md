@@ -29,13 +29,23 @@ The Common API provides the structure of the API calls, Keycloak is used for tok
 | 5    | The resulting archive is returned to the end user                                                                                                    |
 
 Licences for the component projects can be found [here](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/sub-licenses).
-# Deployment
-
-See the [DEPLOYMENT](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy) document.
 
 # Update
+If there are no changes in the values file:
 ```sh
-helm upgrade federatednode ./k8s/federated-node
+helm repo update
+NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") | .namespace')
+
+helm upgrade federatednode federated-node/federated-node -n $NAMESPACE --version=x.y.z --reuse-values
+```
+Otherwise
+```sh
+helm repo update
+NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") | .namespace')
+
+helm get values federatednode -n $NAMESPACE -o yaml > values.yaml
+# Use your editor of choice on values.yaml to make your changes
+helm upgrade federatednode federated-node/federated-node -n $NAMESPACE --version=x.y.z -f values.yaml
 ```
 
 # Run locally
