@@ -67,7 +67,17 @@ curl --location "https://$HOSTNAME/datasets/" \
 
 ## Add dataset permission to a user
 Only Administrators can trigger this.
+You can create an admin user yourself:
 
+```sh
+curl --silent "https://$HOSTNAME/users/" \
+  --header "Content-Type: application/json" \
+  --header "Authorization: Bearer $TOKEN" \
+  --data-raw "{
+    \"email\": \"$USER_EMAIL\",
+    \"role\": \"Administrator\"
+  }"
+```
 If the user doesn't exist, they  will be created with a basic role. At present adminstrators cannot be created  via the API.
 
 ```sh
