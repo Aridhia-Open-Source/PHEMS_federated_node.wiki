@@ -134,7 +134,7 @@ curl --location "https://$HOSTNAME/tasks/" \
 	"name": "",
 	"executors": [
 		{
-			"image": "aridhia-open-source/rtest:latest"
+			"image": "ghcr.io/phds-centralized-services"
 		}
 	],
 	"tags": {
