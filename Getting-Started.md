@@ -96,6 +96,33 @@ curl --location "https://$HOSTNAME/datasets/token_transfer" \
         "dataset_id": 1
     }'
 ```
+## Add a docker repository
+As an additional security measure, we will only allow to run certain images from a declared registry. This can be done in two steps:
+
+Adding the registry
+```sh
+curl --location "https://$HOSTNAME/registries/" \
+--header 'Content-Type: application/json' \
+--header "Authorization: $TOKEN" \
+--data "{
+	\"url\": \"ghcr.io/phds-centralized-services\",
+	\"password\": \"<github PAT>\",
+	\"username\": \"<github username>\"
+}"
+```
+Then you can add the specific image to the "allowed list", i.e.:
+```sh
+curl --location "https://$HOSTNAME/containers" \
+--header 'Content-Type: application/json' \
+--header "Authorization: $TOKEN" \
+--data "{
+	\"name\": \"mvp-uc-one\",
+	\"registry\": \"ghcr.io/phds-centralized-services\",
+	\"tag\": \"1.0\",
+	\"ml\": true,
+	\"dashboard\": true
+}"
+```
 
 ## Create a task/analysis
 Only administrators or other approved users can trigger a task:
