@@ -96,7 +96,7 @@ curl --location "https://$HOSTNAME/datasets/token_transfer" \
         "dataset_id": 1
     }'
 ```
-## Add a docker repository
+## Add a Container Registry
 As an additional security measure, we will only allow to run certain images from a declared registry. This can be done in two steps:
 
 Adding the registry
