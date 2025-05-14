@@ -40,7 +40,7 @@ In case you want to set DB secrets the structure is slightly different:
 
 ```sh
 kubectl create secret generic $secret_name \
-    --from-literal=value=$(echo -n $password | base64)
+    --from-literal=value="$password"
 ```
 or using the yaml template:
 ```yaml
@@ -62,8 +62,8 @@ type: Opaque
 _Note: The azure storage account file share has to exist already_
 ```sh
 kubectl create secret generic $secret_name \
-    --from-literal=azurestorageaccountkey=$(echo -n $accountkey | base64) \
-    --from-literal=azurestorageaccountname=$(echo -n $accountname | base64)
+    --from-literal=azurestorageaccountkey="$accountkey" \
+    --from-literal=azurestorageaccountname="$accountname"
 ```
 or using the yaml template:
 ```yaml
