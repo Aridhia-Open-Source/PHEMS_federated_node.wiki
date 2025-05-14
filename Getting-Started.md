@@ -137,6 +137,10 @@ curl --location "https://$HOSTNAME/tasks/" \
 			"image": "ghcr.io/phds-centralized-services"
 		}
 	],
+        "db_query": {
+                "query": "SELECT * FROM table",
+                "dialect": "postgres"
+        },
 	"tags": {
 		"dataset_id": 1
 	},
