@@ -122,7 +122,8 @@ will use `ghcr.io/aridhia-open-source/federated_keycloak:0.0.1-617710` in the st
 __IMPORTANT NOTE__: If deploying on Azure AKS, set `ingress.on_aks` to `true`. This will make dedicated configuration active to run properly on that platform.
 
 Once the secrets have been created use their names as follows:
-#### db creds
+
+#### Database credentials
 ```yaml
 db:
   host: <host name>
@@ -133,13 +134,30 @@ db:
     name: <secret name here>
 ```
 
-#### azure storage account
+#### Azure storage account
 ```yaml
 storage:
   azure:
     secretName: <secret name here>
     shareName: files
 ```
+
+#### AWS EFS (from Federated Node v1.2.0, and Federated Node Task Controller v1.1.0)
+```yaml
+storage:
+  aws:
+    fileSystemId: fs-xxxxxxxxxxxxxxx
+    accessPointId: fsap-xxxxxxxxxxxxxxx
+```
+`accessPointId` is optional, but recommended as the `efs.csi.aws.com` csi driver would mount with incorrect permissions.
+
+In detail, create an EFS access point by setting the `Root directory creation permissions` section:
+- Owner user ID: 1001
+- Owner group ID: 1001
+- Permissions: 777
+Then on the user's section set the root path to something like `/files`.
+
+More details on [AWS documentation](https://docs.aws.amazon.com/efs/latest/ug/create-access-point.html)
 
 ### Deployment command
 ```sh
