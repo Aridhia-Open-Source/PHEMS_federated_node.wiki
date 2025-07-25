@@ -152,9 +152,10 @@ storage:
 `accessPointId` is optional, but recommended as the `efs.csi.aws.com` csi driver would mount with incorrect permissions.
 
 In detail, create an EFS access point by setting the `Root directory creation permissions` section:
-- Owner user ID: 1001
-- Owner group ID: 1001
-- Permissions: 777
+- Owner user ID: `1001`
+- Owner group ID: `1001`
+- Permissions: `777`
+
 Then on the user's section set the root path to something like `/files`.
 
 More details on [AWS documentation](https://docs.aws.amazon.com/efs/latest/ug/create-access-point.html)
