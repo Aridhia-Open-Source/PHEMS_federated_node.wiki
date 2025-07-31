@@ -90,6 +90,41 @@ kubectl create secret tls tls --key key.pem --cert cert.crt
 ```
 This will create a special kubernetes secret in the default namespace, append `-n namespace_name` to create it in a specific namespace (i.e. the one where the chart is going to be deployed on)
 
+__Azure only__
+
+If you want to have SSL autorenewal, one more secret and a configmap needs to be created:
+```sh
+kubectl create secret generic $secret_name \
+    --from-literal=SP_SECRET="$SP_SECRET"
+```
+where SP_SECRET is your service principal secret that is allowed to request a new certificate.
+
+The config map would be a yaml file looking like:
+```yaml
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: 
+data:
+  EMAIL_CERT: 
+  HOSTED_ZONE: 
+  RG_NAME: 
+  SP_ID: 
+  SUBSCRIPTION_ID: 
+  TENANT_ID:
+```
+Fill in with your service principal/subscription information and apply this template to the cluster.
+
+To enable auto renewal, add the following to the values file:
+```yaml
+cert-manager:
+    enabled: true
+certs:
+    azure:
+        configmap: <configmap name from above>
+        secretName: <secret name from above>
+```
+
 ### Copying existing secrets
 If the secret(s) exist in another namespace, you can "copy" them with this command:
 ```sh
