@@ -134,7 +134,7 @@ curl --location "https://$HOSTNAME/tasks/" \
 	"name": "",
 	"executors": [
 		{
-			"image": "ghcr.io/phds-centralized-services"
+			"image": "ghcr.io/phds-centralized-services/mvp-uc-one:1.0"
 		}
 	],
         "db_query": {
