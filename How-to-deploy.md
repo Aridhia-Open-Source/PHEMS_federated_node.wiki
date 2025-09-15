@@ -16,7 +16,7 @@ helm search repo federated-node --devel --versions
 
 Now you should be all set to pull the chart from github.
 
-### Pre-existing Secrets (optional)
+### Pre-existing Secrets
 In order to not store credentials in plain text within the `values.yaml` file, there is an option to pre-populate secrets in a safe matter.
 
 Just keep in mind that some characters need to be escaped. i.e. `"` has to be `\"` in the bash commands. Currently, we only detected `"` and `%` to be problematic characters.
