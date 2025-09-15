@@ -24,7 +24,6 @@ Just keep in mind that some characters need to be escaped. i.e. `"` has to be `\
 The secrets to be created are:
 - Db credentials for the FN webserver to use (not where the dataset is)
 - Azure storage account credentials (if `storage.azure` is configured)
-- AWS storage account credentials (if `storage.aws` is configured)
 - SSL certificates renewal details (if `cert-manager.enabled: true`)
 
 If you plan to deploy on a dedicated namespace, create it manually first or the secrets creation will fail
