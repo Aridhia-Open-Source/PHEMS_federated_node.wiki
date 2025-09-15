@@ -125,6 +125,27 @@ certs:
         configmap: <configmap name from above>
         secretName: <secret name from above>
 ```
+__AWS only__
+
+Similarily to Azure's case, for AWS a secret should be created carrying the details on which identity to use to renew the certificate:
+```yaml
+kind: Secret
+apiVersion: v1
+metadata:
+  name: aws-ssl-secret
+data:
+  EMAIL_CERT:
+  REGION:
+  ACCOUNT_ID:
+  ROLE_NAME:
+```
+```yaml
+cert-manager:
+    enabled: true
+certs:
+    aws: <secret name, aws-ssl-secret if the above example is used>
+```
+
 
 ### Copying existing secrets
 If the secret(s) exist in another namespace, you can "copy" them with this command:
