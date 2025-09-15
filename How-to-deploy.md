@@ -58,30 +58,6 @@ data:
 type: Opaque
 ```
 
-#### Azure Storage
-
-_Note: The azure storage account file share has to exist already_
-```sh
-kubectl create secret generic $secret_name \
-    --from-literal=azurestorageaccountkey="$accountkey" \
-    --from-literal=azurestorageaccountname="$accountname"
-```
-or using the yaml template:
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-    # set a name of your choosing
-    name:
-    # use the namespace name in case you plan to deploy in a non-default one.
-    # Otherwise you can set to default, or not use the next field altogether
-    namespace:
-data:
-  azurestorageaccountkey:
-  azurestorageaccountname:
-type: Opaque
-```
-
 #### TLS Certificates
 If a certificate needs to be generated, follow the official nginx [documentation article](https://github.com/kubernetes/ingress-nginx/blob/main/docs/user-guide/tls.md#tls-secrets).
 
@@ -90,61 +66,6 @@ Granted that the `pem` and `crt` file already in the current working folder, run
 kubectl create secret tls tls --key key.pem --cert cert.crt
 ```
 This will create a special kubernetes secret in the default namespace, append `-n namespace_name` to create it in a specific namespace (i.e. the one where the chart is going to be deployed on)
-
-__Azure only__
-
-If you want to have SSL autorenewal, one more secret and a configmap needs to be created:
-```sh
-kubectl create secret generic $secret_name \
-    --from-literal=SP_SECRET="$SP_SECRET"
-```
-where SP_SECRET is your service principal secret that is allowed to request a new certificate.
-
-The config map would be a yaml file looking like:
-```yaml
-kind: ConfigMap
-apiVersion: v1
-metadata:
-  name: 
-data:
-  EMAIL_CERT: 
-  HOSTED_ZONE: 
-  RG_NAME: 
-  SP_ID: 
-  SUBSCRIPTION_ID: 
-  TENANT_ID:
-```
-Fill in with your service principal/subscription information and apply this template to the cluster.
-
-To enable auto renewal, add the following to the values file:
-```yaml
-cert-manager:
-    enabled: true
-certs:
-    azure:
-        configmap: <configmap name from above>
-        secretName: <secret name from above>
-```
-__AWS only__
-
-Similarily to Azure's case, for AWS a secret should be created carrying the details on which identity to use to renew the certificate:
-```yaml
-kind: Secret
-apiVersion: v1
-metadata:
-  name: aws-ssl-secret
-data:
-  EMAIL_CERT:
-  REGION:
-  ACCOUNT_ID:
-  ROLE_NAME:
-```
-```yaml
-cert-manager:
-    enabled: true
-certs:
-    aws: <secret name, aws-ssl-secret if the above example is used>
-```
 
 
 ### Copying existing secrets
@@ -176,8 +97,6 @@ keycloak:
 ```
 will use `ghcr.io/aridhia-open-source/federated_keycloak:0.0.1-617710` in the statefulset.
 
-__IMPORTANT NOTE__: If deploying on Azure AKS, set `ingress.on_aks` to `true`. This will make dedicated configuration active to run properly on that platform.
-
 Once the secrets have been created use their names as follows:
 
 #### Database credentials
@@ -190,32 +109,6 @@ db:
     key: value
     name: <secret name here>
 ```
-
-#### Azure storage account
-```yaml
-storage:
-  azure:
-    secretName: <secret name here>
-    shareName: files
-```
-
-#### AWS EFS (from Federated Node v1.2.0, and Federated Node Task Controller v1.1.0)
-```yaml
-storage:
-  aws:
-    fileSystemId: fs-xxxxxxxxxxxxxxx
-    accessPointId: fsap-xxxxxxxxxxxxxxx
-```
-`accessPointId` is optional, but recommended as the `efs.csi.aws.com` csi driver would mount with incorrect permissions.
-
-In detail, create an EFS access point by setting the `Root directory creation permissions` section:
-- Owner user ID: `1001`
-- Owner group ID: `1001`
-- Permissions: `777`
-
-Then on the user's section set the root path to something like `/files`.
-
-More details on [AWS documentation](https://docs.aws.amazon.com/efs/latest/ug/create-access-point.html)
 
 ### Deployment command
 ```sh
