@@ -10,7 +10,7 @@ taskReview: true
 in your values if deploying with ArgoCD, or `--set taskReview=true` if deploying it with helm CLI
 
 ## How does it work
-Once the task is completed, regardless on how it gets triggered, the [automatic result](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki/Automatic-results-delivery) delivery will be held.
+If enabled, once the task is completed, regardless on how it gets triggered, the [automatic result](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki/Automatic-results-delivery) delivery will be held.
 
 ### Approval
 To allow a task's results to be either retrieved by the user (if not on outbound mode) or delivered to to the choosen destination (i.e. GitHub), the Federated Node administrator(s) can retrieve the results via `/tasks/<id>/results`, verified, and if deemed suitable, allowed to be released by sending a POST request to `/tasks/<id>/results/approve`.
