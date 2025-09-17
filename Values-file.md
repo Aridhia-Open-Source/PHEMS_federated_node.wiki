@@ -1,6 +1,15 @@
 # Federated Node Helm Chart Values file
 The necessary values are:
+
 |path|subpath|description|
+|-|-|-|
+|cleanupTime||How many days the results and related k8s resources are kept for|
+|taskReview||Feature flag for task reviews (defaults false)|
+|host||The URL where the FN will be hosted at|
+|smoketests||Enable the availablity of smoketests (defaults false)|
+|outboundMode||Enable the deployment of the Federated Node Task Controller (defaults false)|
+|on_aks||Deploying on Azure (defaults false)|
+|on_eks||Deploying on AWS (defaults false)|
 |-|-|-|
 |storage|capacity|How much to reserve for tasks, defaults to `10Gi`. Other possible units are `Mi`, `Ti`, `Ki`|
 |storage|local|If running a cluster off the cloud, this will be the suggested config|
@@ -21,10 +30,19 @@ The necessary values are:
 |token|life|Duration in seconds for tokens|
 |-|-|-|
 |integrations|domains|The list of third party host that can reach the Federated Node. Otherwise these will be blocked by CSP policies. This will not affect direct user API usage.|
-|host|The URL where the FN will be hosted at|
 |whitelist|enabled|Enable the whitelist of IP CIDRs|
 |whitelist|ips|List of IP CIDRs|
 |blacklist|enabled|Enable the whitelist of IP CIDRs|
 |blacklist|ips|List of IP CIDRs|
 |tls|secretName|Secret name where the SSL certificate is. Defaults to `tls` if the `tls` section is set|
+|-|-|-|
+|cert-manager|enabled|Enable the cert manager helm chart to handle automatic SSL renewals (defaults false)|
+|-|-|-|
+|certs|rotationPolicy|(defaults Never)|
+|certs.azure|secretName|Secret name for configuring azure Service Principal for SSL renewals|
+|certs.azure|configmap|Configmap name for configuring azure Service Principal for SSL renewals|
+|certs|aws|Secret name for configuring AWS route53 access for SSL renewals|
+|-|-|-|
+|ingress-nginx|enabled|Enable the ingress-nginx helm chart (defaults false)|
+|-|-|-|
 
