@@ -1,6 +1,6 @@
 <details>
 <summary><b><a href="Home">Home</a></b></summary>
-    - [[Home#the-phems-project | The PHEMS Project]]
+    - [[The PHEMS Project | Home#the-phems-project]]
     - [[Home#the-federated-node | The Federated Node]]
     - [[Home#update | Update]]
     - [[Home#run-locally | Run Locally]]
