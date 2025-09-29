@@ -1,9 +1,9 @@
 <details>
 <summary><b><a href="Home">Home</a></b></summary>
-    - [[The PHEMS Project | Home#the-phems-project]]
-    - [[The Federated Node | Home#the-federated-node]]
-    - [[Update | Home#update]]
-    - [[Run Locally | Home#run-locally]]
+    - [[The PHEMS Project | Home#the-phems-project]]<br>
+    - [[The Federated Node | Home#the-federated-node]]<br>
+    - [[Update | Home#update]]<br>
+    - [[Run Locally | Home#run-locally]]<br>
 </details>
 <!-- *  [Home](Home)
 * ## [Installing ArgoCD](Installing-ArgoCD)
