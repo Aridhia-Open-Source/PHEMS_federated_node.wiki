@@ -1,5 +1,5 @@
 <details>
-<summary><b><a href="Home">Home</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Home">Home</a></b></summary>
 <ul>
 <li>[[The PHEMS Project | Home#the-phems-project]]</li>
 <li>[[The Federated Node | Home#the-federated-node]]</li>
@@ -9,7 +9,7 @@
 </details>
 
 <details>
-<summary><b><a href="Installing-ArgoCD">Installing ArgoCD</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Installing-ArgoCD">Installing ArgoCD</a></b></summary>
 <ul>
 <li>[[ArgoCD files | Installing-ArgoCD#argocd-files]]</li>
 <li>[[Add an Application | Installing-ArgoCD#add-an-application]]</li>
@@ -21,11 +21,11 @@
 </details>
 
 <details>
-<summary><b><a href="Values-file">Values</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Values-file">Values</a></b></summary>
 </details>
 
 <details>
-<summary><b><a href="Outbound-connection-only-mode">Outbound connection only mode</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Outbound-connection-only-mode">Outbound connection only mode</a></b></summary>
 <ul>
 <li>[[Outbound connection only mode | Outbound-connection-only-mode#outbound-connection-only-mode]]</li>
 <ul>
@@ -36,7 +36,7 @@
 </details>
 
 <details>
-<summary><b><a href="Tasks-Review-(from-v1.4.0)">Tasks Review (from v1.4.0)</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Tasks-Review-(from-v1.4.0)">Tasks Review (from v1.4.0)</a></b></summary>
 <ul>
 <li>[[How to enable it | Tasks-Review-(from-v1.4.0)#how-to-enable-it]]</li>
 <li>[[How does it work | Tasks-Review-(from-v1.4.0)#how-does-it-work]]</li>
@@ -48,7 +48,7 @@
 </details>
 
 <details>
-<summary><b><a href="How-to-deploy">How to deploy</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="How-to-deploy">How to deploy</a></b></summary>
 <ul>
 <li>[[Prerequisite | How-to-deploy#prerequisite]]</li>
 <li>[[Setup helm repo | How-to-deploy#setup-helm-repo]]</li>
@@ -67,7 +67,7 @@
 </details>
 
 <details>
-<summary><b><a href="How-to-deploy-on-Azure">How to deploy on Azure</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="How-to-deploy-on-Azure">How to deploy on Azure</a></b></summary>
 <ul>
 <li>[[General | How-to-deploy-on-Azure#general]]</li>
 <li>[[Storage | How-to-deploy-on-Azure#storage]]</li>
@@ -77,7 +77,7 @@
 </details>
 
 <details>
-<summary><b><a href="How-to-deploy-on-AWS">How to deploy on AWS</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="How-to-deploy-on-AWS">How to deploy on AWS</a></b></summary>
 <ul>
 <li>[[General | How-to-deploy-on-AWS#general]]</li>
 <li>[[Storage (from Federated Node v1.2.0, and Federated Node Task Controller v1.1.0) | How-to-deploy-on-AWS#storage-from-federated-node-v120-and-federated-node-task-controller-v110]]</li>
@@ -87,7 +87,7 @@
 </details>
 
 <details>
-<summary><b><a href="Getting-Started">Getting Started</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Getting-Started">Getting Started</a></b></summary>
 <ul>
 <li>[[Assumptions | Getting-Started#assumptions]]</li>
 <li>[[Login | Getting-Started#login]]</li>
