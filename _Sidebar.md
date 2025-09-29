@@ -1,8 +1,11 @@
-* ## [Home](Home)
-    - [The PHEMS Project](Home#the-phems-project)
-    - [The PHEMS Project](Home#the-federated-node)
-    - [Update](Home#update)
-    - [Run Locally](Home#run-locally)
+<details>
+<summary><b><a href="Home">Home</a></b></summary>
+    - [[Home#the-phems-project | The PHEMS Project]]
+    - [[Home#the-federated-node | The Federated Node]]
+    - [[Home#update | Update]]
+    - [[Home#run-locally | Run Locally]]
+</details>
+<!-- *  [Home](Home)
 * ## [Installing ArgoCD](Installing-ArgoCD)
     - [ArgoCD files](Installing-ArgoCD#argocd-files)
     - [Add an Application](Installing-ArgoCD#add-an-application)
@@ -45,4 +48,4 @@
     - [List all datasets](Getting-Started#list-all-datasets)
     - [Add dataset permission to a user](Getting-Started#add-dataset-permission-to-a-user)
     - [Add a Container Registry](Getting-Started#add-a-container-registry)
-    - [Create a task/analysis](Getting-Started#create-a-taskanalysis)
+    - [Create a task/analysis](Getting-Started#create-a-taskanalysis) -->
