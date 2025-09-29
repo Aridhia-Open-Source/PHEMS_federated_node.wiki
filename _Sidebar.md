@@ -4,7 +4,12 @@
     - [Update](Home#update)
     - [Run Locally](Home#run-locally)
 * ## [Installing ArgoCD](Installing-ArgoCD)
-* ## [Values](Values)
+    - [ArgoCD files](Installing-ArgoCD#argocd-files)
+    - [Add an Application](Installing-ArgoCD#add-an-application)
+        - [Via the UI](Installing-ArgoCD#via-the-ui)
+        - [Via the CLI](Installing-ArgoCD#via-the-cli)
+* ## [Values](Values-file)
+
 * ## [Outbound connection only mode](Outbound-connection-only-mode)
 * ## [Tasks Review (from v1.4.0)](Tasks-Review-(from-v1.4.0))
 * ## [How to deploy](How-to-deploy)
