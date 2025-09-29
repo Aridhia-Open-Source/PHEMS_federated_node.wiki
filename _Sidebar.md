@@ -1,51 +1,100 @@
 <details>
 <summary><b><a href="Home">Home</a></b></summary>
-    - [[The PHEMS Project | Home#the-phems-project]]<br>
-    - [[The Federated Node | Home#the-federated-node]]<br>
-    - [[Update | Home#update]]<br>
-    - [[Run Locally | Home#run-locally]]<br>
+<ul>
+<li>[[The PHEMS Project | Home#the-phems-project]]</li>
+<li>[[The Federated Node | Home#the-federated-node]]</li>
+<li>[[Update | Home#update]]</li>
+<li>[[Run Locally | Home#run-locally]]</li>
+</ul>
 </details>
-<!-- *  [Home](Home)
-* ## [Installing ArgoCD](Installing-ArgoCD)
-    - [ArgoCD files](Installing-ArgoCD#argocd-files)
-    - [Add an Application](Installing-ArgoCD#add-an-application)
-        - [Via the UI](Installing-ArgoCD#via-the-ui)
-        - [Via the CLI](Installing-ArgoCD#via-the-cli)
-* ## [Values](Values-file)
-* ## [Outbound connection only mode](Outbound-connection-only-mode)
-    - [Outbound connection only mode](Outbound-connection-only-mode#outbound-connection-only-mode)
-        - [From version >= 1.0.0](Outbound-connection-only-mode#from-version--100)
-        - [From version < 1.0.0](Outbound-connection-only-mode#from-version--100-1)
-* ## [Tasks Review (from v1.4.0)](Tasks-Review-(from-v1.4.0))
-    - [How to enable it](Tasks-Review-(from-v1.4.0)#how-to-enable-it)
-    - [How does it work](Tasks-Review-(from-v1.4.0)#how-does-it-work)
-        - [Approval](Tasks-Review-(from-v1.4.0)#approval)
-        - [Blocking](Tasks-Review-(from-v1.4.0)#blocking)
-* ## [How to deploy](How-to-deploy)
-    - [Prerequisite](How-to-deploy#prerequisite)
-    - [Setup helm repo](How-to-deploy#setup-helm-repo)
-    - [Pre-existing Secrets](How-to-deploy#pre-existing-secrets)
-        - [Database](How-to-deploy#database)
-        - [TLS](How-to-deploy#tls-certificates)
-    - [Copying existing secrets](How-to-deploy#copying-existing-secrets)
-    - [Values.yaml](How-to-deploy#valuesyaml)
-        - [Database credentials](How-to-deploy#database-credentials)
-    - [Deployment command](How-to-deploy#deployment-command)
-* ## [How to deploy on Azure](How-to-deploy-on-Azure)
-    - [General](How-to-deploy-on-Azure#general)
-    - [Storage](How-to-deploy-on-Azure#storage)
-    - [SSL Auto renewal](How-to-deploy-on-Azure#ssl-auto-renewal)
-    - [Putting all together](How-to-deploy-on-Azure#putting-all-together)
-* ## [How to deploy on AWS](How-to-deploy-on-AWS)
-    - [General](How-to-deploy-on-AWS#general)
-    - [Storage (from Federated Node v1.2.0, and Federated Node Task Controller v1.1.0)](How-to-deploy-on-AWS#storage-from-federated-node-v120-and-federated-node-task-controller-v110)
-    - [SSL pre-requisite](How-to-deploy-on-AWS#ssl-pre-requisite)
-    - [Putting all together](How-to-deploy-on-AWS#putting-all-together)
-* ## [Getting Started](Getting-Started)
-    - [Assumptions](Getting-Started#assumptions)
-    - [Login](Getting-Started#login)
-    - [Create a dataset](Getting-Started#create-a-dataset)
-    - [List all datasets](Getting-Started#list-all-datasets)
-    - [Add dataset permission to a user](Getting-Started#add-dataset-permission-to-a-user)
-    - [Add a Container Registry](Getting-Started#add-a-container-registry)
-    - [Create a task/analysis](Getting-Started#create-a-taskanalysis) -->
+
+<details>
+<summary><b><a href="Installing-ArgoCD">Installing ArgoCD</a></b></summary>
+<ul>
+<li>[[ArgoCD files | Installing-ArgoCD#argocd-files]]</li>
+<li>[[Add an Application | Installing-ArgoCD#add-an-application]]</li>
+<ul>
+<li>[[Via the UI | Installing-ArgoCD#via-the-ui]]</li>
+<li>[[Via the CLI | Installing-ArgoCD#via-the-cli]]</li>
+</ul>
+</ul>
+</details>
+
+<details>
+<summary><b><a href="Values-file">Values</a></b></summary>
+</details>
+
+<details>
+<summary><b><a href="Outbound-connection-only-mode">Outbound connection only mode</a></b></summary>
+<ul>
+<li>[[Outbound connection only mode | Outbound-connection-only-mode#outbound-connection-only-mode]]</li>
+<ul>
+<li>[[From version >= 1.0.0 | Outbound-connection-only-mode#from-version--100]]</li>
+<li>[[From version < 1.0.0 | Outbound-connection-only-mode#from-version--100-1]]</li>
+</ul>
+</ul>
+</details>
+
+<details>
+<summary><b><a href="Tasks-Review-(from-v1.4.0)">Tasks Review (from v1.4.0)</a></b></summary>
+<ul>
+<li>[[How to enable it | Tasks-Review-(from-v1.4.0)#how-to-enable-it]]</li>
+<li>[[How does it work | Tasks-Review-(from-v1.4.0)#how-does-it-work]]</li>
+<ul>
+<li>[[Approval | Tasks-Review-(from-v1.4.0)#approval]]</li>
+<li>[[Blocking | Tasks-Review-(from-v1.4.0)#blocking]]</li>
+</ul>
+</ul>
+</details>
+
+<details>
+<summary><b><a href="How-to-deploy">How to deploy</a></b></summary>
+<ul>
+<li>[[Prerequisite | How-to-deploy#prerequisite]]</li>
+<li>[[Setup helm repo | How-to-deploy#setup-helm-repo]]</li>
+<li>[[Pre-existing Secrets | How-to-deploy#pre-existing-secrets]]</li>
+<ul>
+<li>[[Database | How-to-deploy#database]]</li>
+<li>[[TLS Certificates | How-to-deploy#tls-certificates]]</li>
+</ul>
+<li>[[Copying existing secrets | How-to-deploy#copying-existing-secrets]]</li>
+<li>[[Values.yaml | How-to-deploy#valuesyaml]]</li>
+<ul>
+<li>[[Database credentials | How-to-deploy#database-credentials]]</li>
+</ul>
+<li>[[Deployment command | How-to-deploy#deployment-command]]</li>
+</ul>
+</details>
+
+<details>
+<summary><b><a href="How-to-deploy-on-Azure">How to deploy on Azure</a></b></summary>
+<ul>
+<li>[[General | How-to-deploy-on-Azure#general]]</li>
+<li>[[Storage | How-to-deploy-on-Azure#storage]]</li>
+<li>[[SSL Auto renewal | How-to-deploy-on-Azure#ssl-auto-renewal]]</li>
+<li>[[Putting all together | How-to-deploy-on-Azure#putting-all-together]]</li>
+</ul>
+</details>
+
+<details>
+<summary><b><a href="How-to-deploy-on-AWS">How to deploy on AWS</a></b></summary>
+<ul>
+<li>[[General | How-to-deploy-on-AWS#general]]</li>
+<li>[[Storage (from Federated Node v1.2.0, and Federated Node Task Controller v1.1.0) | How-to-deploy-on-AWS#storage-from-federated-node-v120-and-federated-node-task-controller-v110]]</li>
+<li>[[SSL pre-requisite | How-to-deploy-on-AWS#ssl-pre-requisite]]</li>
+<li>[[Putting all together | How-to-deploy-on-AWS#putting-all-together]]</li>
+</ul>
+</details>
+
+<details>
+<summary><b><a href="Getting-Started">Getting Started</a></b></summary>
+<ul>
+<li>[[Assumptions | Getting-Started#assumptions]]</li>
+<li>[[Login | Getting-Started#login]]</li>
+<li>[[Create a dataset | Getting-Started#create-a-dataset]]</li>
+<li>[[List all datasets | Getting-Started#list-all-datasets]]</li>
+<li>[[Add dataset permission to a user | Getting-Started#add-dataset-permission-to-a-user]]</li>
+<li>[[Add a Container Registry | Getting-Started#add-a-container-registry]]</li>
+<li>[[Create a task/analysis | Getting-Started#create-a-taskanalysis]]</li>
+</ul>
+</details>
