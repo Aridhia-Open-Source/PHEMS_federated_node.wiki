@@ -9,7 +9,8 @@ kubectl get secret -n qcfederatednode kc-secrets -o json | jq -r '.data.KEYCLOAK
 ```
 or save it in an env var
 ```sh
-PASSWORD=$(kubectl get secret -n qcfederatednode kc-secrets -o json | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d)
+NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") | .namespace')
+PASSWORD=$(kubectl get secret -n $NAMESPACE kc-secrets -o json | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d)
 ```
 
 Users who do don't have the required access should speak to the cluster administrator. 
