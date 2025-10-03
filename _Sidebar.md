@@ -55,7 +55,7 @@
 <li>[[Pre-existing Secrets | How-to-deploy#pre-existing-secrets]]</li>
 <ul>
 <li>[[Database | How-to-deploy#database]]</li>
-<li>[[TLS Certificates | How-to-deploy#tls-certificates]]</li>
+<li>[[TLS Certificates (optional feature) | How-to-deploy#tls-certificates-optional-feature]]</li>
 </ul>
 <li>[[Copying existing secrets | How-to-deploy#copying-existing-secrets]]</li>
 <li>[[Values.yaml | How-to-deploy#valuesyaml]]</li>
