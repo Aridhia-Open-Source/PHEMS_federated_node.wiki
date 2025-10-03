@@ -1,9 +1,12 @@
 Simple few steps to start interacting with the Federated Node API
 
 ### Assumptions
-All users of the Federated Node need credentials to interact with it. These can be gathered from the `kc-secrets` secret in kubernetes.
 
-#### (optional)
+#### From v1.5.0
+The first user configuration in the yaml file should create a user for you with the email and password choosen.
+
+#### Optional from v 1.5.0
+All users of the Federated Node need credentials to directly interact with the API. These can be gathered from the `kc-secrets` secret in kubernetes.
 ```sh
 NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") | .namespace')
 kubectl get secret -n $NAMESPACE kc-secrets -o json | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d
@@ -16,12 +19,15 @@ PASSWORD=$(kubectl get secret -n $NAMESPACE kc-secrets -o json | jq -r '.data.KE
 
 Users who do don't have the required access should speak to the cluster administrator. 
 
+It is reccommended saving the hostname in the `HOSTNAME` environment variable. This is the public url (defined in the values file used during deployment, under `nginx.host`). In this document we will refer to this in all of the API calls
+
+#### If running locally
+
 You can port forward to the backend service with
 ```sh
 kubectl port-forward service/backend 5000
 ```
-
-It is reccommended saving the hostname in the `HOSTNAME` environment variable. This is the public url (defined in the values file used during deployment, under `nginx.host`). In this document we will refer to this in all of the API calls
+and your `NAMESPACE` variable will be `localhost:5000`
 
 In general if you want to know beforehand what all the endpoints do, or what their response is, visit `<HOSTNAME>/docs` on the public url set for your deployment.
 
