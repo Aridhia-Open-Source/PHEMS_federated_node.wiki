@@ -30,7 +30,7 @@ In general if you want to know beforehand what all the endpoints do, or what the
 TOKEN=$(curl --location "https://$HOSTNAME/login" \
     --header "Content-Type: application/x-www-form-urlencoded" \
     --data-urlencode "username=admin" \
-    --data-urlencode "password="$PASSWORD" | jq -r '.token')
+    --data-urlencode 'password="$PASSWORD"' | jq -r '.token')
 ```
 where `HOSTNAME` is the public url (defined in the values file used during deployment, under `nginx.host`)
 
