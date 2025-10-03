@@ -60,7 +60,7 @@ data:
 type: Opaque
 ```
 
-#### TLS Certificates
+#### TLS Certificates (optional feature)
 If a certificate needs to be generated, follow the official nginx [documentation article](https://github.com/kubernetes/ingress-nginx/blob/main/docs/user-guide/tls.md#tls-secrets).
 
 Granted that the `pem` and `crt` file already in the current working folder, run:
