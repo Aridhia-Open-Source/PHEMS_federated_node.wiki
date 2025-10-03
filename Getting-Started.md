@@ -5,7 +5,8 @@ All users of the Federated Node need credentials to interact with it. These can 
 
 #### (optional)
 ```sh
-kubectl get secret -n qcfederatednode kc-secrets -o json | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d
+NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") | .namespace')
+kubectl get secret -n $NAMESPACE kc-secrets -o json | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d
 ```
 or save it in an env var
 ```sh
