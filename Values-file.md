@@ -1,5 +1,5 @@
 # Federated Node Helm Chart Values file
-The necessary values are:
+The available configuration fields are:
 
 |path|subpath|description|
 |-|-|-|
