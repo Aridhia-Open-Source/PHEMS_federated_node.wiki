@@ -16,6 +16,9 @@ helm search repo federated-node --devel --versions
 
 Now you should be all set to pull the chart from github.
 
+### Configuration Helper
+We have a Terminal User Interface (TUI) to help out in sorting the configuration. Visit its [repo](https://github.com/Aridhia-Open-Source/Federated-Node-Config-Helper).
+
 ### Pre-existing Secrets
 If deploying on Azure, check the [dedicated wiki page](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-Azure). Same for [AWS](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-AWS).
 
