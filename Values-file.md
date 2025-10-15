@@ -1,4 +1,6 @@
 # Federated Node Helm Chart Values file
+There is now available the Federated Node Configuration Helper, available on this [repo](https://github.com/Aridhia-Open-Source/Federated-Node-Config-Helper)
+
 The available configuration fields are:
 
 |path|subpath|description|
