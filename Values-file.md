@@ -45,4 +45,10 @@ The necessary values are:
 |-|-|-|
 |ingress-nginx|enabled|Enable the ingress-nginx helm chart (defaults false)|
 |-|-|-|
+|firstUserSecret|name|Secret name in which the first time user password is stored|
+|firstUserSecret|passKey|Key within the above secret the password is stored|
+|firstUserSecret|firstName|User's first name (Optional)|
+|firstUserSecret|lastName|User's last name (Optional)|
+|firstUserSecret|email|User's email, which will also be used as login username|
+|-|-|-|
 
