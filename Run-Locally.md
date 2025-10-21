@@ -1,5 +1,5 @@
-# Run locally
-microk8s is required.
+microk8s is required
+
 ```sh
 ./scripts/run_local.sh
 ```
