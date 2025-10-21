@@ -98,3 +98,4 @@
 <li>[[Create a task/analysis | Getting-Started#create-a-taskanalysis]]</li>
 </ul>
 </details>
+<b><a style="font-size: 1.5em;" href="Run-Locally">(Dev) Run Locally</a></b>
