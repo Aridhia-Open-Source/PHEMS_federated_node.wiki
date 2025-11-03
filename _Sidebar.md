@@ -87,15 +87,15 @@
 </details>
 
 <details>
-<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Getting-Started">Getting Started</a></b></summary>
+<summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="How-to-use-it">How to use it</a></b></summary>
 <ul>
-<li>[[Assumptions | Getting-Started#assumptions]]</li>
-<li>[[Login | Getting-Started#login]]</li>
-<li>[[Create a dataset | Getting-Started#create-a-dataset]]</li>
-<li>[[List all datasets | Getting-Started#list-all-datasets]]</li>
-<li>[[Add dataset permission to a user | Getting-Started#add-dataset-permission-to-a-user]]</li>
-<li>[[Add a Container Registry | Getting-Started#add-a-container-registry]]</li>
-<li>[[Create a task/analysis | Getting-Started#create-a-taskanalysis]]</li>
+<li>[[Assumptions | How-to-use-it#assumptions]]</li>
+<li>[[Login | How-to-use-it#login]]</li>
+<li>[[Create a dataset | How-to-use-it#create-a-dataset]]</li>
+<li>[[List all datasets | How-to-use-it#list-all-datasets]]</li>
+<li>[[Add dataset permission to a user | How-to-use-it#add-dataset-permission-to-a-user]]</li>
+<li>[[Add a Container Registry | How-to-use-it#add-a-container-registry]]</li>
+<li>[[Create a task/analysis | How-to-use-it#create-a-taskanalysis]]</li>
 </ul>
 </details>
 <b><a style="font-size: 1.5em;" href="Run-Locally">(Dev) Run Locally</a></b>
