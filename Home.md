@@ -47,24 +47,3 @@ helm get values federatednode -n $NAMESPACE -o yaml > values.yaml
 # Use your editor of choice on values.yaml to make your changes
 helm upgrade federatednode federated-node/federated-node -n $NAMESPACE --version=x.y.z -f values.yaml
 ```
-
-# Run locally
-Minikube or microk8s is required.
-```sh
-./scripts/run_local.sh minikube
-# or
-./scripts/run_local.sh micro
-```
-
-This will launch a Minikube cluster called `federatednode` (if using minikube), and apply the helm chart with the default `values.yaml`.
-
-Open the nginx port with
-```sh
-kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 443
-```
-Also add the custom host url to the hosts list
-On Windows: `C:\WINDOWS\System32\drivers\etc\hosts`
-On WSL/Linux: `/etc/hosts`
-```
-127.0.0.1 host-url
-```
