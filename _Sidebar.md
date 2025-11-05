@@ -102,3 +102,6 @@
 <br>
 <br>
 <b><a style="font-size: 1.5em;" href="Api-Documentation">Api Documentation</a></b>
+<br>
+<br>
+<b><a style="font-size: 1.5em;" href="User-Roles">User Roles</a></b>
