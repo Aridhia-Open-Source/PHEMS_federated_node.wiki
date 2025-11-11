@@ -13,7 +13,7 @@
 
 |Role|can_admin_dataset|can_exec_task|can_admin_task|can_access_dataset|can_transfer_token|can_do_admin|can_send_request|can_admin_request|
 |-|-|-|-|-|-|-|-|-|
-|Super Administrator|v|v|v|v|v|v|v|v|
-|Administrator|v|v|v|v|v|v|v|v|
-|System|v|v|v|v|v|x|v|v|
-|User|x|x|i|x|i|v|x|x|
+|Super Administrator|Yes|Yes|Yes|Yes|Yes|Yes|Yes|Yes|
+|Administrator|Yes|Yes|Yes|Yes|Yes|Yes|Yes|Yes|
+|System|Yes|Yes|Yes|Yes|Yes|No|Yes|Yes|
+|User|No|No|Depends on data access request|No|Depends on data access request|Yes|No|No|
