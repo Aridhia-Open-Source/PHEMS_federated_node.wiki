@@ -98,6 +98,9 @@
 <li>[[Create a task/analysis | How-to-use-it#create-a-taskanalysis]]</li>
 </ul>
 </details>
+<b><a style="font-size: 1.5em;" href="Upgrade-to-a-new-version">Upgrade to a new version</a></b>
+<br>
+<br>
 <b><a style="font-size: 1.5em;" href="Run-Locally">Run for development purposes (Not production)</a></b>
 <br>
 <br>
