@@ -1,3 +1,7 @@
+# Getting Started
+
+* 
+
 <details>
 <summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Home">Home</a></b></summary>
 <ul>
