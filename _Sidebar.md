@@ -1,6 +1,7 @@
-# Getting Started
+## Getting Started
 
-* 
+* [Installing ArgoCD](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Installing-ArgoCD)
+* [text](url)
 
 <details>
 <summary style="margin-bottom: 4%;"><b><a style="font-size: 1.5em;" href="Home">Home</a></b></summary>
