@@ -1,6 +1,6 @@
 ## Getting Started
 
-* [Installing ArgoCD](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Installing-ArgoCD)
+* [Running the FN locally](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Run-Locally)
 * [How to deploy](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy)
 * [Deploying to Azure](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-Azure)
 * [Deploying to AWS](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-AWS)
@@ -16,7 +16,7 @@
 ## Managing the Federated Node
 
 * [Upgrading to a new version](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Upgrade-to-a-new-version)
-* [Running the FN locally](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Run-Locally)
+* [Installing ArgoCD](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Installing-ArgoCD)
 
 ## Outbound mode
 
