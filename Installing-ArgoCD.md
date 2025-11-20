@@ -1,3 +1,5 @@
+We recommend using ArgoCD to manage deployments of the Federated Node, this article explains how to install it for use with the FN. Additionally, where the FN is deployed in [outbound mode](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Outbound-connection-only-mode) ArgoCD is used to detect new tasks. 
+
 # ArgoCD files
 Navigate to the [ArgoCD folder](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/install_argocd) and run the [installation script](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/main/install_argocd/install_argocd/install_argocd.sh) 
 
