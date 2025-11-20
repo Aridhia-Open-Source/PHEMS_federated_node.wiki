@@ -15,8 +15,8 @@
 
 ## Managing the Federated Node
 
-* [Upgrading to a new version](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Upgrade-to-a-new-version)
 * [Installing ArgoCD](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Installing-ArgoCD)
+* [Upgrading to a new version](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Upgrade-to-a-new-version)
 
 ## Outbound mode
 
