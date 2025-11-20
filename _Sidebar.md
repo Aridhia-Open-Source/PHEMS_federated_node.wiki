@@ -1,10 +1,10 @@
 ## Getting Started
 
-* [Running the FN locally](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Run-Locally)
 * [How to deploy](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy)
 * [Deploying to Azure](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-Azure)
 * [Deploying to AWS](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-AWS)
 * [Helm Chart values](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Helm-Chart-Values-File)
+* [Running the FN locally](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Run-Locally)
 
 ## Using the Federated Node
 
