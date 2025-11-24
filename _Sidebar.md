@@ -9,7 +9,7 @@
 ## Using the Federated Node
 
 * [API Docs](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Api-Documentation)
-* [User Roles](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/User-Roles)
+* [User Roles](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/User-Roles-and-Permissions)
 * [Using the FN](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-use-it)
 * [Reviewing tasks](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Tasks-Review-(from-v1.4.0))
 
