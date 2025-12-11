@@ -27,7 +27,7 @@ You can port forward to the backend service with
 ```sh
 kubectl port-forward service/backend 5000
 ```
-and your `NAMESPACE` variable will be `localhost:5000`
+and your `HOSTNAME` variable will be `localhost:5000`
 
 In general if you want to know beforehand what all the endpoints do, or what their response is, visit `<HOSTNAME>/docs` on the public url set for your deployment.
 
