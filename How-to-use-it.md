@@ -170,11 +170,7 @@ curl --location "$HOSTNAME/tasks/" \
 			"image": "ghcr.io/phds-centralized-services/mvp-uc-one:1.0"
 		}
 	],
-        "db_query": {
-                "query": "SELECT * FROM table",
-                "dialect": "postgres"
-        },
-	"tags": {
+        "tags": {
 		"dataset_id": 1
 	},
 	"description": "First task ever!"
