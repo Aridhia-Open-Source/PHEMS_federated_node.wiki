@@ -27,13 +27,32 @@ You can port forward to the backend service with
 ```sh
 kubectl port-forward service/backend 5000
 ```
-and your `HOSTNAME` variable will be `localhost:5000`
+and your environment variable will be 
+```sh
+export HOSTNAME=http://localhost
+```
 
 In general if you want to know beforehand what all the endpoints do, or what their response is, visit `<HOSTNAME>/docs` on the public url set for your deployment.
 
+#### Running with ingress/traefik
+You can port forward to the ingress service with
+```sh
+kubectl port-forward service/federatednode-ingress-nginx-controller 443
+```
+or from version >= 1.8.0
+```
+kubectl port-forward service/federatednode-traefik 443
+```
+__Note that the service names relies on the helm release name__
+
+and your environment variable will be 
+```sh
+export HOSTNAME=https://localhost
+```
+
 ## Login
 ```sh
-TOKEN=$(curl --location "https://$HOSTNAME/login" \
+TOKEN=$(curl --location "$HOSTNAME/login" \
     --header "Content-Type: application/x-www-form-urlencoded" \
     --data-urlencode "username=admin" \
     --data-urlencode "password=$PASSWORD" | jq -r '.token')
@@ -57,7 +76,7 @@ This creates a link, or maps the coordinates to the database, for a dataset in t
 Only administrators can create one.
 
 ```sh
-curl --location "https://$HOSTNAME/datasets/" \
+curl --location "$HOSTNAME/datasets/" \
     --header 'Content-Type: application/json' \
     --header "Authorization: $TOKEN" \
     --data '{
@@ -74,7 +93,7 @@ In response you will get the dataset id
 
 ## List all datasets
 ```sh
-curl --location "https://$HOSTNAME/datasets/" \
+curl --location "$HOSTNAME/datasets/" \
     --header 'Content-Type: application/json' \
     --header "Authorization: $TOKEN"
 ```
@@ -84,7 +103,7 @@ Only Administrators can trigger this.
 You can create an admin user yourself:
 
 ```sh
-curl --silent "https://$HOSTNAME/users/" \
+curl --silent "$HOSTNAME/users/" \
   --header "Content-Type: application/json" \
   --header "Authorization: Bearer $TOKEN" \
   --data-raw "{
@@ -95,7 +114,7 @@ curl --silent "https://$HOSTNAME/users/" \
 If the user doesn't exist, they  will be created with a basic role. At present adminstrators cannot be created  via the API.
 
 ```sh
-curl --location "https://$HOSTNAME/datasets/token_transfer" \
+curl --location "$HOSTNAME/datasets/token_transfer" \
     --header 'Content-Type: application/json' \
     --header "Authorization: $TOKEN"
     --data-raw '{
@@ -115,7 +134,7 @@ As an additional security measure, we will only allow to run certain images from
 
 Adding the registry
 ```sh
-curl --location "https://$HOSTNAME/registries/" \
+curl --location "$HOSTNAME/registries/" \
 --header 'Content-Type: application/json' \
 --header "Authorization: $TOKEN" \
 --data "{
@@ -126,7 +145,7 @@ curl --location "https://$HOSTNAME/registries/" \
 ```
 Then you can add the specific image to the "allowed list", i.e.:
 ```sh
-curl --location "https://$HOSTNAME/containers" \
+curl --location "$HOSTNAME/containers" \
 --header 'Content-Type: application/json' \
 --header "Authorization: $TOKEN" \
 --data "{
@@ -141,7 +160,7 @@ curl --location "https://$HOSTNAME/containers" \
 ## Create a task/analysis
 Only administrators or other approved users can trigger a task:
 ```sh
-curl --location "https://$HOSTNAME/tasks/" \
+curl --location "$HOSTNAME/tasks/" \
 --header 'Content-Type: application/json' \
 --header "Authorization: $TOKEN" \
 --data '{
