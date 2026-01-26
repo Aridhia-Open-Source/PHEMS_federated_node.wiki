@@ -1,6 +1,7 @@
 ## Getting Started
 
 * [How to deploy](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy)
+* [Recommended deployment environments](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Recommended-deployments)
 * [Helm Chart values](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/Helm-Chart-Values-File)
 * [Deploying to Azure](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-Azure)
 * [Deploying to AWS](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/wiki/How-to-deploy-on-AWS)
