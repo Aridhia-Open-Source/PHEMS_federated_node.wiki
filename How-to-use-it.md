@@ -5,7 +5,9 @@ Simple few steps to start interacting with the Federated Node API
 #### From v1.5.0
 The first user configuration in the yaml file should create a user for you with the email and password choosen.
 
-#### Optional from v 1.5.0
+<details>
+<summary>Optional from v1.5.0</summary>
+
 All users of the Federated Node need credentials to directly interact with the API. These can be gathered from the `kc-secrets` secret in kubernetes.
 ```sh
 NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") | .namespace')
@@ -17,7 +19,8 @@ NAMESPACE=$(helm list -A -o json | jq -r '.[] | select(.name=="federatednode") |
 PASSWORD=$(kubectl get secret -n $NAMESPACE kc-secrets -o json | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d)
 ```
 
-Users who do don't have the required access should speak to the cluster administrator. 
+Users who do don't have the required access should speak to the cluster administrator.
+</details>
 
 It is reccommended saving the hostname in the `HOSTNAME` environment variable. This is the public url (defined in the values file used during deployment, under `nginx.host`). In this document we will refer to this in all of the API calls
 
@@ -25,9 +28,9 @@ It is reccommended saving the hostname in the `HOSTNAME` environment variable. T
 
 You can port forward to the backend service with
 ```sh
-kubectl port-forward service/backend 5000
+kubectl port-forward -n $NAMESPACE service/backend 5000
 ```
-and your environment variable will be 
+and your environment variable will be
 ```sh
 export HOSTNAME=http://localhost
 ```
@@ -37,15 +40,11 @@ In general if you want to know beforehand what all the endpoints do, or what the
 #### Running with ingress/traefik
 You can port forward to the ingress service with
 ```sh
-kubectl port-forward service/federatednode-ingress-nginx-controller 443
+kubectl port-forward -n $NAMESPACE service/federatednode-traefik 443
 ```
-or from version >= 1.8.0
-```
-kubectl port-forward service/federatednode-traefik 443
-```
-__Note that the service names relies on the helm release name__
+__Note that the service name relies on the helm release name__
 
-and your environment variable will be 
+and your environment variable will be
 ```sh
 export HOSTNAME=https://localhost
 ```
@@ -84,12 +83,34 @@ curl --location "$HOSTNAME/datasets/" \
         "host": "",
         "port": 5432,
         "username": "",
-        "password": ""
+        "password": "",
+        "repository": "",
+        "schema": "",
+        "write_schema": ""
     }'
 ```
 
-In response you will get the dataset id
+In response you will get the dataset id, e.g.
+```json
+{
+    "id": 12
+}
+```
 
+### Pre-existing dataset
+If a dataset is already mapped before v 1.9.0, you can amend it with:
+```sh
+datasetid=1
+curl --request PATCH \
+    --location "$HOSTNAME/datasets/$datasetid" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: $TOKEN" \
+    --data '{
+        "repository": "",
+        "schema": "",
+        "write_schema": ""
+    }'
+```
 
 ## List all datasets
 ```sh
@@ -98,6 +119,8 @@ curl --location "$HOSTNAME/datasets/" \
     --header "Authorization: $TOKEN"
 ```
 
+<details>
+<summary>Foolow this if <b>NOT</b> bypassing keycloak</summary>
 ## Add dataset permission to a user
 Only Administrators can trigger this.
 You can create an admin user yourself:
@@ -129,6 +152,8 @@ curl --location "$HOSTNAME/datasets/token_transfer" \
         "dataset_id": 1
     }'
 ```
+</details>
+
 ## Add a Container Registry
 As an additional security measure, we will only allow to run certain images from a declared registry. This can be done in two steps:
 
@@ -157,7 +182,21 @@ curl --location "$HOSTNAME/containers" \
 }"
 ```
 
-## Create a task/analysis
+## Create a task/analysis via the task controller
+You can emulate the behaviour of github by applying the following file to your cluster:
+
+```yaml
+apiVersion: tasks.federatednode.com/v1
+kind: Analytics
+metadata:
+  name: fn-task
+spec:
+  image: ghcr.io/phds-centralized-services/mvp-uc-one:1.0
+  source:
+    repository: PHDS-centralized-services/MVP-Code
+```
+
+## Create a task/analysis via the API
 Only administrators or other approved users can trigger a task:
 ```sh
 curl --location "$HOSTNAME/tasks/" \
