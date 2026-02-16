@@ -22,6 +22,7 @@ The available configuration fields are:
 |storage.aws|fileSystemId|EFS system id, e.g. fs-xxxxxxxxx|
 |storage.aws|accessPointId|Optional, access point id for better permission and isolation management in the EFS|
 |-|-|-|
+|db|enforceSSL|Enforces SSL check on the connection string parameters for the internal DB. Defaults `false`|
 |db|host|DB hostname|
 |db|name|Database name|
 |db|user|DB username|
