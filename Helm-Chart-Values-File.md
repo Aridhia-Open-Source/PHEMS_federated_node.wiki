@@ -45,7 +45,7 @@ The available configuration fields are:
 |certs.azure|configmap|Configmap name for configuring azure Service Principal for SSL renewals|
 |certs|aws|Secret name for configuring AWS route53 access for SSL renewals|
 |-|-|-|
-|ingress-nginx|enabled|Enable the ingress-nginx helm chart (defaults false)|
+|traefik|enabled|Enable the traefik helm chart (defaults false)|
 |-|-|-|
 |firstUserSecret|name|Secret name in which the first time user password is stored|
 |firstUserSecret|passKey|Key within the above secret the password is stored|
