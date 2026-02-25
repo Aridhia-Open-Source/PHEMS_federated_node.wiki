@@ -90,6 +90,8 @@ certs:
 Plus any other basic configuration
 
 ## With the outboundMode:
+
+There will be some duplication, so we will use yaml anchors to avoid such duplication
 ```yaml
 on_aks: true
 
