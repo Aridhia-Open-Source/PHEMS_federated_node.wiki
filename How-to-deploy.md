@@ -72,6 +72,12 @@ kubectl create secret tls tls --key key.pem --cert cert.crt
 ```
 This will create a special kubernetes secret in the default namespace, append `-n namespace_name` to create it in a specific namespace (i.e. the one where the chart is going to be deployed on)
 
+In addition with TLS, you should enable `traefik`
+```yaml
+traefik:
+  enabled: true
+host: <hostname where the FN should be hosted at>
+```
 
 ### Copying existing secrets
 If the secret(s) exist in another namespace, you can "copy" them with this command:
