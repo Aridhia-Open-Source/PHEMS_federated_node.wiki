@@ -88,3 +88,24 @@ certs:
     secretName: <secret name from above>
 ```
 Plus any other basic configuration
+
+## With the outboundMode:
+```yaml
+on_aks: true
+
+storage: &storage
+  azure:
+    secretName: <secret name here>
+    shareName: files
+
+cert-manager:
+  enabled: true
+certs:
+  azure:
+    configmap: <configmap name from above>
+    secretName: <secret name from above>
+
+fn-task-controller:
+  storage: *storage
+
+```
