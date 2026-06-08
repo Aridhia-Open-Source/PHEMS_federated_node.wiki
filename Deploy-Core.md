@@ -108,7 +108,7 @@ kubectl create secret tls tls \
 
 ## 6. Pre-install Gateway API and Traefik CRDs (if using Traefik)
 
-If `traefik.enabled: true`, these CRDs must exist before `helm install` or the chart will fail. See [Prerequisites](./prerequisites.md#critical-pre-install-gateway-api-and-traefik-crds) for the install command.
+If `traefik.enabled: true`, these CRDs must exist before `helm install` or the chart will fail. See [Prerequisites](./Prerequisites#critical-pre-install-gateway-api-and-traefik-crds) for the install command.
 
 ---
 
