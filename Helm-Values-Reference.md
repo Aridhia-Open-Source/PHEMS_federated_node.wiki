@@ -86,6 +86,7 @@ Exactly one of `azure`, `aws`, `nfs`, or `local` must be provided.
 | Field | Description | Default |
 |---|---|---|
 | `storage.capacity` | Persistent volume size for task results | `10Gi` |
+| `storage.mountOptions` | List of mount options passed to the storage volume | `[]` |
 | `storage.azure.secretName` | Kubernetes secret with Azure Storage Account credentials | - |
 | `storage.azure.shareName` | Azure file share name | - |
 | `storage.azure.provisioner` | Override the Azure storage class provisioner | `disk.csi.azure.com` |
@@ -174,7 +175,7 @@ These fields are only used when `outboundMode: true`. See [Task Controller: Depl
 | `fn-task-controller.controller.tag` | Task Controller image tag | Chart `appVersion` |
 | `fn-task-controller.controller.skipUserAuth` | Skip GitHub identity verification. When `true`, tasks run as the controller's system user rather than verifying the submitting GitHub user. | `true` |
 | `fn-task-controller.controller.vol_path` | Internal volume mount path for the controller | - |
-| `fn-task-controller.storage.*` | Same structure as main `storage.*` | - |
+| `fn-task-controller.storage.*` | Same structure as main `storage.*`, including `mountOptions` | - |
 | `fn-task-controller.idp.github.secret_name` | Kubernetes secret name containing the GitHub App credentials | - |
 | `fn-task-controller.idp.github.secret_key` | Key in the secret for the GitHub App client secret | - |
 | `fn-task-controller.idp.github.clientid_key` | Key in the secret for the GitHub App client ID | - |
