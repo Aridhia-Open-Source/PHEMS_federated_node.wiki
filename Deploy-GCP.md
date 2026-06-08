@@ -8,7 +8,7 @@
 
 Work through [Deploy: Core](./deploy-core) alongside this guide. The steps here are the GCP-specific additions to your `values.yaml` and the IAM setup to do beforehand.
 
-All authentication uses **Workload Identity** — no service account keys are created or stored.
+All authentication uses **Workload Identity** - no service account keys are created or stored.
 
 
 ## Prerequisites
@@ -140,7 +140,7 @@ gcloud iam service-accounts add-iam-policy-binding \
     --member "serviceAccount:<your-gcp-project>.svc.id.goog[fn-certmanager/<release-name>-cert-manager]"
 ```
 
-> `[fn-certmanager/<release-name>-cert-manager]` is `[<cert-manager-namespace>/<release-name>-cert-manager]`. The cert-manager Helm subchart prefixes the Helm release name to its service account — if you installed with `helm install federatednode ...`, the KSA is `federatednode-cert-manager`. The default cert-manager namespace in this chart is `fn-certmanager`.
+> `[fn-certmanager/<release-name>-cert-manager]` is `[<cert-manager-namespace>/<release-name>-cert-manager]`. The cert-manager Helm subchart prefixes the Helm release name to its service account - if you installed with `helm install federatednode ...`, the KSA is `federatednode-cert-manager`. The default cert-manager namespace in this chart is `fn-certmanager`.
 >
 > To confirm the exact KSA name after installing: `kubectl get serviceaccounts -n fn-certmanager`
 

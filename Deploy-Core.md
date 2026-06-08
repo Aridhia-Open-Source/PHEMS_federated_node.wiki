@@ -40,7 +40,7 @@ kubectl create secret generic fn-db-secret \
     -n federated-node
 ```
 
-Or via YAML (value must be base64-encoded — `echo -n "yourpassword" | base64`):
+Or via YAML (value must be base64-encoded - `echo -n "yourpassword" | base64`):
 
 ```yaml
 apiVersion: v1
@@ -56,7 +56,7 @@ type: Opaque
 
 ## 4. Create the first user secret
 
-From v1.5.0 the chart can create an initial admin user automatically. The password must be stored in a Kubernetes secret — `name`, `passKey`, and `email` are all required if you use `firstUserSecret`.
+From v1.5.0 the chart can create an initial admin user automatically. The password must be stored in a Kubernetes secret - `name`, `passKey`, and `email` are all required if you use `firstUserSecret`.
 
 ```sh
 kubectl create secret generic fn-first-user \
@@ -176,10 +176,10 @@ kubectl logs -n keycloak statefulset/keycloak
 
 **Common causes of failure:**
 
-- `Pending` — storage PV not provisioned, or insufficient cluster resources
-- `CrashLoopBackOff` on backend — database unreachable, or `db.secret` references a non-existent secret
-- `CrashLoopBackOff` on Keycloak — database unreachable
-- Helm install error about missing CRDs — Gateway API or Traefik CRDs not pre-installed (see step 6)
+- `Pending` - storage PV not provisioned, or insufficient cluster resources
+- `CrashLoopBackOff` on backend - database unreachable, or `db.secret` references a non-existent secret
+- `CrashLoopBackOff` on Keycloak - database unreachable
+- Helm install error about missing CRDs - Gateway API or Traefik CRDs not pre-installed (see step 6)
 
 
 ## Next step

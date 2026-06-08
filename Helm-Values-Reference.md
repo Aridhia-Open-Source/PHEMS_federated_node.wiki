@@ -10,7 +10,7 @@ All fields are optional unless marked **required**.
 
 | Field | Description | Default |
 |---|---|---|
-| `host` | Public URL where the FN will be hosted. Also used to name result files. | — |
+| `host` | Public URL where the FN will be hosted. Also used to name result files. | - |
 | `cleanupTime` | Days to retain task results and related Kubernetes resources. Cleanup runs daily at noon via a CronJob. | `3` |
 | `taskReview` | Enable the results review/approval workflow (see [Task Review](./task-review)) | `false` |
 | `outboundMode` | Deploy the Federated Node Task Controller as a subchart | `false` |
@@ -50,10 +50,10 @@ The fields `db.host`, `db.user`, and `db.secret` are required.
 
 | Field | Description | Default |
 |---|---|---|
-| `db.host` | **Required.** PostgreSQL hostname | — |
-| `db.user` | **Required.** Database username | — |
-| `db.secret.name` | **Required.** Kubernetes secret containing the password | — |
-| `db.secret.key` | **Required.** Key within the secret where the password is stored | — |
+| `db.host` | **Required.** PostgreSQL hostname | - |
+| `db.user` | **Required.** Database username | - |
+| `db.secret.name` | **Required.** Kubernetes secret containing the password | - |
+| `db.secret.key` | **Required.** Key within the secret where the password is stored | - |
 | `db.name` | Database name | `fndb` |
 | `db.port` | Database port | `5432` |
 | `db.enforceSSL` | Enforce SSL on the FN backend's connection to PostgreSQL | `false` |
@@ -66,11 +66,11 @@ If `firstUserSecret` is provided, `name`, `passKey`, and `email` are all require
 
 | Field | Description | Default |
 |---|---|---|
-| `firstUserSecret.name` | **Required if using firstUserSecret.** Kubernetes secret name containing the password | — |
-| `firstUserSecret.passKey` | **Required if using firstUserSecret.** Key within the secret holding the password | — |
-| `firstUserSecret.email` | **Required if using firstUserSecret.** User's email address (also used as the login username) | — |
-| `firstUserSecret.firstName` | User's first name (optional) | — |
-| `firstUserSecret.lastName` | User's last name (optional) | — |
+| `firstUserSecret.name` | **Required if using firstUserSecret.** Kubernetes secret name containing the password | - |
+| `firstUserSecret.passKey` | **Required if using firstUserSecret.** Key within the secret holding the password | - |
+| `firstUserSecret.email` | **Required if using firstUserSecret.** User's email address (also used as the login username) | - |
+| `firstUserSecret.firstName` | User's first name (optional) | - |
+| `firstUserSecret.lastName` | User's last name (optional) | - |
 
 If `firstUserSecret` is omitted, retrieve the auto-generated Keycloak admin password post-deploy:
 ```sh
@@ -86,16 +86,16 @@ Exactly one of `azure`, `aws`, `nfs`, or `local` must be provided.
 | Field | Description | Default |
 |---|---|---|
 | `storage.capacity` | Persistent volume size for task results | `10Gi` |
-| `storage.azure.secretName` | Kubernetes secret with Azure Storage Account credentials | — |
-| `storage.azure.shareName` | Azure file share name | — |
+| `storage.azure.secretName` | Kubernetes secret with Azure Storage Account credentials | - |
+| `storage.azure.shareName` | Azure file share name | - |
 | `storage.azure.provisioner` | Override the Azure storage class provisioner | `disk.csi.azure.com` |
-| `storage.aws.fileSystemId` | **Required for AWS.** EFS filesystem ID (e.g. `fs-xxxxxxxxx`) | — |
-| `storage.aws.accessPointId` | **Required for AWS.** EFS access point ID | — |
-| `storage.nfs.provisioner` | NFS storage class provisioner name | — |
-| `storage.nfs.url` | NFS server hostname or IP | — |
-| `storage.nfs.path` | Path on the NFS server | — |
-| `storage.local.path` | Host path for results storage (local/on-prem only) | — |
-| `storage.local.dbpath` | Host path for DB storage — only used when `create_db_deployment: true` | — |
+| `storage.aws.fileSystemId` | **Required for AWS.** EFS filesystem ID (e.g. `fs-xxxxxxxxx`) | - |
+| `storage.aws.accessPointId` | **Required for AWS.** EFS access point ID | - |
+| `storage.nfs.provisioner` | NFS storage class provisioner name | - |
+| `storage.nfs.url` | NFS server hostname or IP | - |
+| `storage.nfs.path` | Path on the NFS server | - |
+| `storage.local.path` | Host path for results storage (local/on-prem only) | - |
+| `storage.local.dbpath` | Host path for DB storage - only used when `create_db_deployment: true` | - |
 
 ---
 
@@ -121,11 +121,11 @@ Exactly one of `azure`, `aws`, `nfs`, or `local` must be provided.
 
 | Field | Description | Default |
 |---|---|---|
-| `integrations.domains` | List of third-party origins permitted by CORS/CSP policy. Only relevant when a web UI accesses the FN — does not affect direct API usage. | `[self]` |
-| `whitelist.enabled` | Enable IP CIDR allowlist | — |
-| `whitelist.ips` | List of allowed IP CIDRs | — |
-| `blacklist.enabled` | Enable IP CIDR blocklist | — |
-| `blacklist.ips` | List of blocked IP CIDRs | — |
+| `integrations.domains` | List of third-party origins permitted by CORS/CSP policy. Only relevant when a web UI accesses the FN - does not affect direct API usage. | `[self]` |
+| `whitelist.enabled` | Enable IP CIDR allowlist | - |
+| `whitelist.ips` | List of allowed IP CIDRs | - |
+| `blacklist.enabled` | Enable IP CIDR blocklist | - |
+| `blacklist.ips` | List of blocked IP CIDRs | - |
 
 ---
 
@@ -146,7 +146,7 @@ Exactly one of `azure`, `aws`, `nfs`, or `local` must be provided.
 | `traefik.gateway.name` | Name of the Gateway resource | `traefik-fn-gateway` |
 | `traefik.gatewayClass.name` | Name of the GatewayClass | `traefik-fn-gateway-class` |
 | `traefik.api.dashboard` | Enable the Traefik dashboard | `false` |
-| `traefik.service.spec.externalIPs` | List of external IPs to assign to the Traefik service | — |
+| `traefik.service.spec.externalIPs` | List of external IPs to assign to the Traefik service | - |
 | `traefik.service.spec.externalTrafficPolicy` | AKS deployments only. Options: `Local`, `Cluster` | `Local` |
 
 ---
@@ -159,9 +159,9 @@ Exactly one of `azure`, `aws`, `nfs`, or `local` must be provided.
 | `cert-manager.namespace` | Namespace for cert-manager resources | `fn-certmanager` |
 | `cert-manager.installCRDs` | Install cert-manager CRDs automatically | `true` |
 | `certs.rotationPolicy` | Certificate rotation policy | `Never` |
-| `certs.azure.secretName` | Secret name for the Azure SP used in SSL renewal | — |
-| `certs.azure.configmap` | ConfigMap name for Azure SP SSL renewal configuration | — |
-| `certs.aws` | Secret name containing AWS Route 53 credentials for SSL renewal | — |
+| `certs.azure.secretName` | Secret name for the Azure SP used in SSL renewal | - |
+| `certs.azure.configmap` | ConfigMap name for Azure SP SSL renewal configuration | - |
+| `certs.aws` | Secret name containing AWS Route 53 credentials for SSL renewal | - |
 
 ---
 
@@ -173,15 +173,15 @@ These fields are only used when `outboundMode: true`. See [Task Controller: Depl
 |---|---|---|
 | `fn-task-controller.controller.tag` | Task Controller image tag | Chart `appVersion` |
 | `fn-task-controller.controller.skipUserAuth` | Skip GitHub identity verification. When `true`, tasks run as the controller's system user rather than verifying the submitting GitHub user. | `true` |
-| `fn-task-controller.controller.vol_path` | Internal volume mount path for the controller | — |
-| `fn-task-controller.storage.*` | Same structure as main `storage.*` | — |
-| `fn-task-controller.idp.github.secret_name` | Kubernetes secret name containing the GitHub App credentials | — |
-| `fn-task-controller.idp.github.secret_key` | Key in the secret for the GitHub App client secret | — |
-| `fn-task-controller.idp.github.clientid_key` | Key in the secret for the GitHub App client ID | — |
-| `fn-task-controller.idp.github.orgAndRepo` | GitHub `org/repo` that researchers submit tasks from | — |
-| `fn-task-controller.delivery.github.repository` | GitHub `org/repo` where results are pushed | — |
-| `fn-task-controller.delivery.other.url` | Alternative delivery destination hostname (no `http://` prefix) | — |
-| `fn-task-controller.delivery.other.auth_type` | Auth type for other delivery. Options: `Bearer`, `AzCopy`, `Basic` | — |
+| `fn-task-controller.controller.vol_path` | Internal volume mount path for the controller | - |
+| `fn-task-controller.storage.*` | Same structure as main `storage.*` | - |
+| `fn-task-controller.idp.github.secret_name` | Kubernetes secret name containing the GitHub App credentials | - |
+| `fn-task-controller.idp.github.secret_key` | Key in the secret for the GitHub App client secret | - |
+| `fn-task-controller.idp.github.clientid_key` | Key in the secret for the GitHub App client ID | - |
+| `fn-task-controller.idp.github.orgAndRepo` | GitHub `org/repo` that researchers submit tasks from | - |
+| `fn-task-controller.delivery.github.repository` | GitHub `org/repo` where results are pushed | - |
+| `fn-task-controller.delivery.other.url` | Alternative delivery destination hostname (no `http://` prefix) | - |
+| `fn-task-controller.delivery.other.auth_type` | Auth type for other delivery. Options: `Bearer`, `AzCopy`, `Basic` | - |
 
 ---
 
@@ -191,5 +191,5 @@ These fields exist for local development and should not be used in production.
 
 | Field | Description | Default |
 |---|---|---|
-| `local_development` | Disables SSL validation — for local development only | `false` |
-| `create_db_deployment` | Deploy an in-cluster PostgreSQL instance — unstable, not for production | `false` |
+| `local_development` | Disables SSL validation - for local development only | `false` |
+| `create_db_deployment` | Deploy an in-cluster PostgreSQL instance - unstable, not for production | `false` |

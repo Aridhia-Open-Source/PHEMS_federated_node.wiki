@@ -9,8 +9,8 @@ The Federated Node uses Role-Based Access Control (RBAC) managed through Keycloa
 |---|---|
 | **Super Administrator** | Full access to everything |
 | **Administrator** | Full access to everything (same as Super Admin via the FN API) |
-| **System** | Service accounts and automation — full task/dataset access, no user management |
-| **User** | Researchers — limited by default, permissions granted per-dataset |
+| **System** | Service accounts and automation - full task/dataset access, no user management |
+| **User** | Researchers - limited by default, permissions granted per-dataset |
 
 
 ## Permissions by role
@@ -60,4 +60,4 @@ curl --location "$FN_HOST/users/" \
     }'
 ```
 
-If the user doesn't already exist in Keycloak they are created automatically. Administrator accounts must be configured via `firstUserSecret` at deploy time or directly in Keycloak — they cannot be created through the FN API.
+If the user doesn't already exist in Keycloak they are created automatically. Administrator accounts must be configured via `firstUserSecret` at deploy time or directly in Keycloak - they cannot be created through the FN API.

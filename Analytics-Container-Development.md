@@ -7,7 +7,7 @@ Your container receives database connection details, schema names, and any custo
 
 ## Quick start
 
-Use the provided base images — they have the correct ODBC drivers pre-installed for all supported database engines:
+Use the provided base images - they have the correct ODBC drivers pre-installed for all supported database engines:
 
 | Image | Language |
 |---|---|
@@ -32,7 +32,7 @@ CMD ["python", "/app/analysis.py"]
 
 ## Environment variables
 
-The FN injects these environment variables into your container at runtime. You do not need to handle authentication or connection setup from scratch — use `CONNECTION_STRING` directly with your ODBC driver, or build a connection from the individual `DB_*` variables.
+The FN injects these environment variables into your container at runtime. You do not need to handle authentication or connection setup from scratch - use `CONNECTION_STRING` directly with your ODBC driver, or build a connection from the individual `DB_*` variables.
 
 ### Database connection
 
@@ -51,8 +51,8 @@ The FN injects these environment variables into your container at runtime. You d
 
 | Variable | Description |
 |---|---|
-| `CDM_SCHEMA` | The read schema — the schema your queries should read from |
-| `WRITE_SCHEMA` | The write schema — if your analysis writes results back to the database, use this schema |
+| `CDM_SCHEMA` | The read schema - the schema your queries should read from |
+| `WRITE_SCHEMA` | The write schema - if your analysis writes results back to the database, use this schema |
 | `ORACLE_SID` | The database name, provided separately for Oracle connections |
 
 ### Paths
@@ -146,7 +146,7 @@ If the task was submitted with a custom `outputs` mapping, your container will h
 }
 ```
 
-Write to `/app/output/figures` and `/app/output/tables` — those paths are backed by the FN's persistent volume and will be included in the results archive.
+Write to `/app/output/figures` and `/app/output/tables` - those paths are backed by the FN's persistent volume and will be included in the results archive.
 
 If no `outputs` are specified in the task submission, a default `results` folder is created at the `task_pod_results_path` (`/mnt/data` by default) and anything written there is collected.
 

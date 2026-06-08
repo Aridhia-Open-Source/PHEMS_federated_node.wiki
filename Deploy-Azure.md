@@ -97,7 +97,7 @@ certs:
     secretName: fn-azure-ssl-sp
 ```
 
-**If you are also deploying the Task Controller** (outbound mode), use a YAML anchor to avoid duplicating the storage config — the Task Controller needs the same storage secret:
+**If you are also deploying the Task Controller** (outbound mode), use a YAML anchor to avoid duplicating the storage config - the Task Controller needs the same storage secret:
 
 ```yaml
 on_aks: true

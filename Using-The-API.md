@@ -42,7 +42,7 @@ TOKEN=$(curl --silent --location "$FN_HOST/refresh_token" \
 
 ## Datasets
 
-Datasets are connection mappings to research databases. The FN stores connection details only — data never leaves its source.
+Datasets are connection mappings to research databases. The FN stores connection details only - data never leaves its source.
 
 ### Register a dataset (admin only)
 
@@ -65,10 +65,10 @@ curl --location "$FN_HOST/datasets/" \
 
 **Field notes:**
 
-- `type` — database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`. Defaults to `postgres`.
-- `schema` — read schema, passed to analytics containers as `CDM_SCHEMA`
-- `write_schema` — write schema, passed to analytics containers as `WRITE_SCHEMA`
-- `repository` — link this dataset to a GitHub repository for outbound mode. When a task CRD comes from this repo, it maps automatically to this dataset. Only one dataset can be linked to a given repository.
+- `type` - database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`. Defaults to `postgres`.
+- `schema` - read schema, passed to analytics containers as `CDM_SCHEMA`
+- `write_schema` - write schema, passed to analytics containers as `WRITE_SCHEMA`
+- `repository` - link this dataset to a GitHub repository for outbound mode. When a task CRD comes from this repo, it maps automatically to this dataset. Only one dataset can be linked to a given repository.
 
 Response: `{ "id": 1 }`
 
@@ -117,7 +117,7 @@ curl --location "$FN_HOST/users/" \
 
 Available roles: `Super Administrator`, `Administrator`, `User`. See [User Roles](./user-roles).
 
-If the user doesn't already exist in Keycloak they will be created. Administrator accounts cannot be created via the API — use `firstUserSecret` at deploy time or Keycloak directly.
+If the user doesn't already exist in Keycloak they will be created. Administrator accounts cannot be created via the API - use `firstUserSecret` at deploy time or Keycloak directly.
 
 ### Grant a user access to a dataset
 
@@ -221,10 +221,10 @@ curl --location "$FN_HOST/tasks/" \
 
 Additional optional fields in the task body:
 
-- `executors[].env` — key/value pairs passed as environment variables to the analytics container (in addition to the standard DB connection vars)
-- `db_query` — pre-fetch data from the dataset DB before the container runs (see [Analytics Container Development](./analytics-container-development))
-- `inputs` — input file mappings
-- `outputs` — output path mappings
+- `executors[].env` - key/value pairs passed as environment variables to the analytics container (in addition to the standard DB connection vars)
+- `db_query` - pre-fetch data from the dataset DB before the container runs (see [Analytics Container Development](./analytics-container-development))
+- `inputs` - input file mappings
+- `outputs` - output path mappings
 
 ### Check task status
 

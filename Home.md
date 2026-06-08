@@ -10,10 +10,10 @@ It is built on the [ICODA Common API](https://github.com/federated-data-sharing/
 
 Core components bundled in the chart:
 
-- **Flask/Python backend** — the FN API
-- **Keycloak** — authentication and role-based access control
-- **Traefik** — reverse proxy and ingress (recommended for production)
-- **PostgreSQL** — FN metadata (users, datasets, tasks, audit logs) — you provide this externally
+- **Flask/Python backend** - the FN API
+- **Keycloak** - authentication and role-based access control
+- **Traefik** - reverse proxy and ingress (recommended for production)
+- **PostgreSQL** - FN metadata (users, datasets, tasks, audit logs) - you provide this externally
 
 
 ## Where to start
