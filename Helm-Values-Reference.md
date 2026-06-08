@@ -1,6 +1,6 @@
 # Helm Values Reference
 
-Complete reference for all configuration fields in the Federated Node Helm chart `values.yaml`. Current chart version: **1.15.0**.
+Complete reference for all configuration fields in the Federated Node Helm chart `values.yaml`.
 
 All fields are optional unless marked **required**.
 
