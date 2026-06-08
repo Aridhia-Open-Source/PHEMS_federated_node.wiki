@@ -22,7 +22,3 @@
 
 **Outbound mode / Task Controller**
 - [Outbound connection only mode](./Outbound-connection-only-mode)
-- [Task Controller overview](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki)
-- [GitHub setup](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki/GitHub-Setup)
-- [Deploy](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki/Deploy)
-- [Running tasks](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki/Running-Tasks)
