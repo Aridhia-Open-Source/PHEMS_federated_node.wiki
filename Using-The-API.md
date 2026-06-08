@@ -6,7 +6,6 @@ We also provide a Postman collection with some degree of response automation.
 
 You can find it in the repository: https://github.com/Aridhia-Open-Source/federatednode-postman
 
----
 
 ## Setup
 
@@ -14,7 +13,6 @@ You can find it in the repository: https://github.com/Aridhia-Open-Source/federa
 export FN_HOST=https://fn.your-institution.example.com
 ```
 
----
 
 ## Authentication
 
@@ -41,7 +39,6 @@ TOKEN=$(curl --silent --location "$FN_HOST/refresh_token" \
     --header "Authorization: Bearer $TOKEN" | jq -r '.token')
 ```
 
----
 
 ## Datasets
 
@@ -103,7 +100,6 @@ curl --request DELETE "$FN_HOST/datasets/1" \
     --header "Authorization: Bearer $TOKEN"
 ```
 
----
 
 ## Users
 
@@ -144,7 +140,6 @@ curl --location "$FN_HOST/datasets/token_transfer" \
     }'
 ```
 
----
 
 ## Container registries
 
@@ -198,7 +193,6 @@ curl --location "$FN_HOST/containers" \
     }'
 ```
 
----
 
 ## Tasks
 
@@ -263,7 +257,6 @@ curl "$FN_HOST/tasks/$TASK_ID/results" \
     --output results.tar.gz
 ```
 
----
 
 ## Audit logs
 
@@ -272,4 +265,3 @@ curl "$FN_HOST/admin/audit" \
     --header "Authorization: Bearer $TOKEN"
 ```
 
----

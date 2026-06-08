@@ -2,7 +2,6 @@
 
 This guide covers the steps common to **all platforms**. Work through this alongside the platform-specific guide for your environment ([Azure](./deploy-azure), [AWS](./deploy-aws), [GCP](./deploy-gcp) or [On-Premises](./deploy-onprem)). The platform-specific guides contain additional values to be added to your `values.yaml` file and additional secrets that must exist before running `helm install`
 
----
 
 ## 1. Add the Helm repository
 
@@ -21,7 +20,6 @@ helm search repo federated-node --versions
 helm search repo federated-node --devel --versions
 ```
 
----
 
 ## 2. Create a namespace (recommended)
 
@@ -31,7 +29,6 @@ kubectl create namespace federated-node
 
 Append `-n federated-node` to all `kubectl` commands in this guide, or omit it if deploying to the default namespace.
 
----
 
 ## 3. Create the database credentials secret
 
@@ -56,7 +53,6 @@ data:
 type: Opaque
 ```
 
----
 
 ## 4. Create the first user secret
 
@@ -75,7 +71,6 @@ kubectl get secret -n federated-node kc-secrets -o json \
   | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d
 ```
 
----
 
 ## 5. Create the TLS secret (if not using cert-manager)
 
@@ -104,13 +99,11 @@ kubectl create secret tls tls \
     -n federated-node
 ```
 
----
 
 ## 6. Pre-install Gateway API and Traefik CRDs (if using Traefik)
 
 If `traefik.enabled: true`, these CRDs must exist before `helm install` or the chart will fail. See [Prerequisites](./Prerequisites#critical-pre-install-gateway-api-and-traefik-crds) for the install command.
 
----
 
 ## 7. Create your values.yaml
 
@@ -145,7 +138,6 @@ traefik:
 
 Then add the platform-specific storage block from your platform guide. See the [Helm Values Reference](./helm-values-reference) for all options.
 
----
 
 ## 8. Deploy
 
@@ -167,7 +159,6 @@ helm upgrade federatednode federated-node/federated-node \
 
 Note: the release name is `federatednode` (no hyphen). Use this exact name for all subsequent `helm` commands against this release.
 
----
 
 ## 9. Check pod status
 
@@ -190,7 +181,6 @@ kubectl logs -n keycloak statefulset/keycloak
 - `CrashLoopBackOff` on Keycloak — database unreachable
 - Helm install error about missing CRDs — Gateway API or Traefik CRDs not pre-installed (see step 6)
 
----
 
 ## Next step
 

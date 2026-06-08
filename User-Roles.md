@@ -2,7 +2,6 @@
 
 The Federated Node uses Role-Based Access Control (RBAC) managed through Keycloak.
 
----
 
 ## Roles
 
@@ -13,7 +12,6 @@ The Federated Node uses Role-Based Access Control (RBAC) managed through Keycloa
 | **System** | Service accounts and automation — full task/dataset access, no user management |
 | **User** | Researchers — limited by default, permissions granted per-dataset |
 
----
 
 ## Permissions by role
 
@@ -28,7 +26,6 @@ The Federated Node uses Role-Based Access Control (RBAC) managed through Keycloa
 | `can_send_request` | ✅ | ✅ | ✅ | ❌ |
 | `can_admin_request` | ✅ | ✅ | ✅ | ❌ |
 
----
 
 ## Permission descriptions
 
@@ -43,7 +40,6 @@ The Federated Node uses Role-Based Access Control (RBAC) managed through Keycloa
 | `can_send_request` | Submit a data access request for a dataset |
 | `can_admin_request` | Manage data access requests (currently inactive) |
 
----
 
 ## Granting users access to datasets
 
@@ -51,7 +47,6 @@ A `User` cannot run tasks until an administrator grants them access to a specifi
 
 See [Using the API](./using-the-api) for the `token_transfer` API call.
 
----
 
 ## Creating users
 

@@ -2,7 +2,6 @@
 
 Work through [Deploy: Core](./deploy-core) alongside this guide. The steps here are the Azure-specific additions to your `values.yaml` and the extra secrets to create beforehand.
 
----
 
 ## 1. Storage
 
@@ -31,7 +30,6 @@ data:
 type: Opaque
 ```
 
----
 
 ## 2. TLS auto-renewal (optional)
 
@@ -66,7 +64,6 @@ data:
 kubectl apply -f fn-azure-ssl-config.yaml
 ```
 
----
 
 ## 3. Add the Azure block to values.yaml
 
@@ -122,13 +119,11 @@ fn-task-controller:
   storage: *storage
 ```
 
----
 
 ## 4. Deploy
 
 Return to [Deploy: Core](./deploy-core) step 8 and run `helm install` with your completed `values.yaml`.
 
----
 
 ## Next step
 

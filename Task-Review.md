@@ -4,7 +4,6 @@ Task Review is an optional governance feature that holds task results until an a
 
 By default this feature is **disabled** — results are available to the requesting user as soon as the task completes.
 
----
 
 ## Enabling Task Review
 
@@ -23,7 +22,6 @@ helm upgrade federatednode federated-node/federated-node \
     --namespace federated-node
 ```
 
----
 
 ## How it works
 
@@ -35,7 +33,6 @@ When enabled:
 4. An administrator reviews the results by calling `GET /tasks/<id>/results` — this returns the results to the admin only
 5. The administrator either **approves** or **blocks** the results
 
----
 
 ## Approving results
 
@@ -48,7 +45,6 @@ curl --request POST "$FN_HOST/tasks/<task-id>/results/approve" \
 
 After approval, the researcher can retrieve results via `GET /tasks/<id>/results`. If using the Task Controller, automatic delivery to the configured destination also proceeds.
 
----
 
 ## Blocking results
 
@@ -61,7 +57,6 @@ curl --request POST "$FN_HOST/tasks/<task-id>/results/block" \
 
 Blocking is primarily for audit trail purposes. The FN does not send automatic notifications — if you block results, inform the researcher through your own processes.
 
----
 
 ## Notes
 

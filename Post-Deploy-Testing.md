@@ -2,7 +2,6 @@
 
 Use this guide to verify your Federated Node is healthy and fully functional before handing it over to users or setting up the Task Controller.
 
----
 
 ## 1. Check pod status
 
@@ -21,7 +20,6 @@ kubectl logs -n federated-node deployment/backend
 kubectl logs -n keycloak statefulset/keycloak
 ```
 
----
 
 ## 2. Set your hostname
 
@@ -45,7 +43,6 @@ kubectl port-forward -n federated-node service/federatednode-traefik 443:443
 export FN_HOST=https://localhost
 ```
 
----
 
 ## 3. Health check
 
@@ -64,7 +61,6 @@ Expected response:
 
 If `keycloak` is `false`, Keycloak hasn't finished starting. Wait 30 seconds and retry. If it stays `false`, check Keycloak logs.
 
----
 
 ## 4. Login
 
@@ -90,7 +86,6 @@ You should see a JWT string. If you get an error, confirm Keycloak is healthy (s
 
 All subsequent API calls pass this token as `Authorization: Bearer $TOKEN`. Tokens are valid for 30 days by default.
 
----
 
 ## 5. Create a test dataset
 
@@ -126,7 +121,6 @@ curl --silent "$FN_HOST/datasets/" \
     --header "Authorization: Bearer $TOKEN" | jq .
 ```
 
----
 
 ## 6. Register a container registry and allowlist an image
 
@@ -158,7 +152,6 @@ curl --silent --location "$FN_HOST/containers" \
 
 > **Note:** Image whitelisting is off by default (`federatedNode.enable_image_whitelist: false`). When off, any image from a registered registry can run. Enable it for tighter control in production.
 
----
 
 ## 7. Submit a test task
 
@@ -196,7 +189,6 @@ curl --silent "$FN_HOST/tasks/$TASK_ID" \
     --header "Authorization: Bearer $TOKEN" | jq '.status'
 ```
 
----
 
 ## 8. Retrieve results
 
@@ -214,7 +206,6 @@ If `taskReview` is enabled in your values, an admin must approve results before 
 
 > **Note:** The cleanup CronJob removes task results and related Kubernetes resources daily at noon, after `cleanupTime` days (default: 3). Retrieve results before then.
 
----
 
 ## All checks passed?
 

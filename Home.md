@@ -15,21 +15,13 @@ Core components bundled in the chart:
 - **Traefik** — reverse proxy and ingress (recommended for production)
 - **PostgreSQL** — FN metadata (users, datasets, tasks, audit logs) — you provide this externally
 
----
 
-## Quick orientation
+## Where to start
 
-**"I just want to deploy and verify it works"**
-→ [Prerequisites](./Prerequisites) → your platform deploy guide → [Post-Deploy Testing](./Post-Deploy-Testing)
+**Deploying for the first time:** [Prerequisites](./Prerequisites), then your platform deploy guide, then [Post-Deploy Testing](./Post-Deploy-Testing).
 
-**"I'm joining an existing federated network and have been told to use the Task Controller"**
-→ The network operator has standardised on outbound mode for all member institutions. Start at [Task Controller Overview](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki) after completing your deployment.
+**Joining an existing federated network / outbound-only mode:** The network operator will have told you to use the Task Controller. Complete your deployment first, then head to the [Task Controller wiki](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki).
 
-**"My institution can't accept inbound connections from outside"**
-→ Same answer — the Task Controller handles this. Start at [Task Controller Overview](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki).
+**Building an analytics container:** [Analytics Container Development](./Analytics-Container-Development) covers the environment variables, base images, and output contract.
 
-**"I'm building an analytics container — what environment variables will I receive?"**
-→ [Analytics Container Development](./Analytics-Container-Development)
-
-**"How do I give a researcher access to run tasks?"**
-→ [User Roles](./User-Roles) then [Using the API](./Using-The-API) (dataset permissions section)
+**Giving a researcher access to run tasks:** [User Roles](./User-Roles) then [Using the API](./Using-The-API) for the dataset permissions call.

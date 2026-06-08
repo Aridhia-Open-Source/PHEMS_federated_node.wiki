@@ -1,6 +1,5 @@
 **[Home](./Home)**
 
----
 
 **Getting started**
 - [Prerequisites](./Prerequisites)
@@ -11,7 +10,6 @@
 - [Deploy: GCP (pre-release)](./Deploy-GCP)
 - [Post-deploy testing](./Post-Deploy-Testing)
 
----
 
 **Reference**
 - [Helm values reference](./Helm-Values-Reference)
@@ -21,7 +19,6 @@
 - [Analytics container development](./Analytics-Container-Development)
 - [Installing ArgoCD](./Installing-ArgoCD)
 
----
 
 **Outbound mode / Task Controller**
 - [Outbound connection only mode](./Outbound-connection-only-mode)

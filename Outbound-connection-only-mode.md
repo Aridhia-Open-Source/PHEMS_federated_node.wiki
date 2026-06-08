@@ -4,7 +4,6 @@ If your cluster cannot accept inbound connections from researchers, or if you ar
 
 In outbound mode, researchers do not call the FN API directly. Instead, they submit tasks via a GitHub repository. The Task Controller monitors that repository and — from inside your cluster — calls the FN API internally when a task is submitted, then pushes results back to GitHub when the task completes.
 
----
 
 ## Enabling outbound mode
 
@@ -38,7 +37,6 @@ fn-task-controller:
 
 See the [Helm Values Reference](./Helm-Values-Reference) for all `fn-task-controller` configuration options.
 
----
 
 ## Full setup guide
 

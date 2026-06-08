@@ -2,7 +2,6 @@
 
 Work through [Deploy: Core](./deploy-core) alongside this guide. The steps here are the AWS-specific additions to your `values.yaml` and any extra secrets to create.
 
----
 
 ## 1. Storage
 
@@ -19,7 +18,6 @@ In the AWS console, when creating the access point set:
 
 See the [AWS documentation on access points](https://docs.aws.amazon.com/efs/latest/ug/create-access-point.html) for full details.
 
----
 
 ## 2. TLS auto-renewal (optional)
 
@@ -39,7 +37,6 @@ data:
 type: Opaque
 ```
 
----
 
 ## 3. Add the AWS block to values.yaml
 
@@ -71,13 +68,11 @@ certs:
   aws: aws-ssl-secret
 ```
 
----
 
 ## 4. Deploy
 
 Return to [Deploy: Core](./deploy-core) step 8 and run `helm install` with your completed `values.yaml`.
 
----
 
 ## Next step
 

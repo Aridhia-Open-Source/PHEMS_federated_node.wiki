@@ -2,7 +2,6 @@
 
 Before deploying the Federated Node, make sure the following are in place.
 
----
 
 ## Required tools
 
@@ -14,7 +13,6 @@ Before deploying the Federated Node, make sure the following are in place.
 
 Example `values.yaml` files for each platform are provided throughout the deploy guides in this documentation.
 
----
 
 ## Required infrastructure
 
@@ -51,7 +49,6 @@ The FN needs a persistent volume to temporarily hold task results between job co
 
 See the platform-specific deploy guide for configuration details.
 
----
 ## Critical: pre-install Gateway API and Traefik CRDs
 
 If you plan to use Traefik as the ingress controller (`traefik.enabled: true`, recommended for production), you **must** install two sets of Kubernetes CRDs before running `helm install`. The chart will fail at install time with a clear error message if these are missing.
@@ -80,7 +77,6 @@ If you plan to deploy into a **non-default namespace**, create it before creatin
 kubectl create namespace <your-namespace>
 ```
 
----
 
 ## Next step
 

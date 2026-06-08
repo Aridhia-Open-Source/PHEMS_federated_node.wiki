@@ -10,7 +10,6 @@ Work through [Deploy: Core](./deploy-core) alongside this guide. The steps here 
 
 All authentication uses **Workload Identity** — no service account keys are created or stored.
 
----
 
 ## Prerequisites
 
@@ -72,7 +71,6 @@ gcloud container clusters update <your-cluster> \
 
 Both updates take several minutes to roll out across the node pool.
 
----
 
 ## 1. Storage
 
@@ -117,7 +115,6 @@ gcloud iam service-accounts add-iam-policy-binding \
 
 > Replace `federated-node`, `tasks`, and `fn-controller` with the namespaces you are deploying to if different from the defaults.
 
----
 
 ## 2. TLS auto-renewal (optional)
 
@@ -158,7 +155,6 @@ cert-manager:
       iam.gke.io/gcp-service-account: cert-manager-dns@<your-gcp-project>.iam.gserviceaccount.com
 ```
 
----
 
 ## 3. Add the GCP block to values.yaml
 
@@ -217,13 +213,11 @@ fn-task-controller:
   storage: *storage
 ```
 
----
 
 ## 4. Deploy
 
 Return to [Deploy: Core](./deploy-core) step 8 and run `helm install` with your completed `values.yaml`.
 
----
 
 ## 5. Annotate the Kubernetes service accounts
 
@@ -248,7 +242,6 @@ kubectl rollout restart deployment/backend --namespace federated-node
 kubectl rollout restart deployment/analytics-operator --namespace fn-controller
 ```
 
----
 
 ## Next step
 

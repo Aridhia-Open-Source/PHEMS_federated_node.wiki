@@ -4,7 +4,6 @@ This guide covers everything you need to build a Docker container that runs as a
 
 Your container receives database connection details, schema names, and any custom parameters as environment variables. It writes results to a known path on a mounted volume. That's the entire contract.
 
----
 
 ## Quick start
 
@@ -30,7 +29,6 @@ COPY analysis.py /app/
 CMD ["python", "/app/analysis.py"]
 ```
 
----
 
 ## Environment variables
 
@@ -82,7 +80,6 @@ Any key/value pairs passed in `executors[0].env` in the task submission body are
 
 These become `$COHORT`, `$MIN_AGE`, `$MAX_AGE` in your container.
 
----
 
 ## CONNECTION_STRING format
 
@@ -125,7 +122,6 @@ cursor.execute(f"SELECT * FROM {os.environ['CDM_SCHEMA']}.patients LIMIT 10")
 rows = cursor.fetchall()
 ```
 
----
 
 ## Writing results
 
@@ -154,7 +150,6 @@ Write to `/app/output/figures` and `/app/output/tables` — those paths are back
 
 If no `outputs` are specified in the task submission, a default `results` folder is created at the `task_pod_results_path` (`/mnt/data` by default) and anything written there is collected.
 
----
 
 ## Pre-fetched input data (db_query)
 
@@ -182,7 +177,6 @@ The `db_query` task submission field:
 
 `dialect` should match the source database engine (`postgres`, `mssql`, `mysql`, `oracle`, `mariadb`). The pre-fetch connector translates the query if the source and target dialects differ.
 
----
 
 ## Resource limits
 
@@ -203,7 +197,6 @@ By default the FN does not enforce resource limits on task pods. You can request
 
 CPU values accept millicores (`500m`, `1`, `0.5`). Memory values accept Kubernetes units (`128Mi`, `2Gi`, `512M`). Limits must be greater than or equal to requests.
 
----
 
 ## Container requirements
 
@@ -215,7 +208,6 @@ The FN's pod security context runs all containers as non-root (`runAsNonRoot: tr
 
 The base images provided already comply with this.
 
----
 
 ## Registering your image
 
@@ -247,7 +239,6 @@ curl --location "$FN_HOST/containers" \
     }'
 ```
 
----
 
 ## Minimal working example
 

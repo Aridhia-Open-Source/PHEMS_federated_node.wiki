@@ -4,7 +4,6 @@ Work through [Deploy: Core](./deploy-core) alongside this guide.
 
 This guide covers production on-premises deployments using distributions commonly used in healthcare and enterprise environments. Local single-node setups (e.g. for development) are covered briefly at the end.
 
----
 
 ## Choosing a distribution
 
@@ -12,13 +11,11 @@ The FN has been tested on **RKE2** and that is the recommended distribution for 
 
 Other CNCF-conformant distributions - including k3s and kubeadm - should work given the FN has no hard dependency on any specific distribution, but these have not been formally tested. The steps in this guide are written for RKE2 and note where behaviour may differ on other distributions.
 
----
 
 ## Before you start
 
 Complete [Prerequisites](./prerequisites), including the **Gateway API and Traefik CRD pre-install step** - this is required before `helm install` if you are using Traefik as your ingress.
 
----
 
 ## Storage
 
@@ -72,7 +69,6 @@ storage:
     path: /data/federated-node/results
 ```
 
----
 
 ## Ingress
 
@@ -93,7 +89,6 @@ The one practical consideration is **port exposure**: if your existing ingress c
 
 No bundled ingress. Install the Gateway API and Traefik CRDs (see [Prerequisites](./prerequisites)) and set `traefik.enabled: true` in your values.
 
----
 
 ## Exposing Traefik to your network
 
@@ -129,7 +124,6 @@ traefik:
 
 Then configure your reverse proxy to forward `443 -> <any-node-ip>:<traefik-nodeport>`.
 
----
 
 ## TLS
 
@@ -181,7 +175,6 @@ kubectl create secret tls tls \
 
 Clients will need to trust your CA or accept the self-signed cert.
 
----
 
 ## PostgreSQL
 
@@ -195,7 +188,6 @@ The FN does not need a dedicated server - a shared PostgreSQL instance with a de
 
 Minimum: PostgreSQL 12, 1 vCPU, 2 GB RAM for the FN's own metadata database.
 
----
 
 ## Pod security
 
@@ -221,7 +213,6 @@ The `tasks` namespace runs analytics containers whose security posture depends o
 
 The chart also creates a `ClusterRole` giving the backend service account broad permissions over pods, PVs, PVCs, jobs, and secrets (needed to dynamically create per-task storage and run task pods). This is expected behaviour - ensure your cluster's RBAC policies permit ClusterRole creation by the deploying user.
 
----
 
 ## Complete values.yaml example (RKE2, NFS, MetalLB)
 
@@ -271,7 +262,6 @@ integrations:
     - https://fn.your-institution.internal
 ```
 
----
 
 ## Networking checklist
 
@@ -284,13 +274,11 @@ Before deploying, confirm:
 - [ ] If using the Task Controller: cluster nodes have outbound HTTPS access to github.com
 - [ ] If using cert-manager with DNS-01: cluster nodes can reach your DNS provider's API
 
----
 
 ## Deploy
 
 Return to [Deploy: Core](./deploy-core) step 8 and run `helm install` with your completed `values.yaml`.
 
----
 
 ## Next step
 
