@@ -18,6 +18,8 @@ Core components bundled in the chart:
 
 ## Where to start
 
+**Understanding how it fits together:** [Architecture Overview](./Architecture) covers the components, how Keycloak is wired in, the namespace and pod layout, and the database and firewall decisions you need to make yourself.
+
 **Deploying for the first time:** [Prerequisites](./Prerequisites), then your platform deploy guide, then [Post-Deploy Testing](./Post-Deploy-Testing).
 
 **Joining an existing federated network / outbound-only mode:** The network operator will have told you to use the Task Controller. Complete your deployment first, then head to the [Task Controller wiki](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki).

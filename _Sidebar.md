@@ -1,6 +1,10 @@
 **[Home](./Home)**
 
 
+**Concepts**
+- [Architecture overview](./Architecture)
+
+
 **Getting started**
 - [Prerequisites](./Prerequisites)
 - [Deploy: Core](./Deploy-Core)
