@@ -11,7 +11,7 @@
 - [Deploy: Azure (AKS)](./Deploy-Azure)
 - [Deploy: AWS (EKS)](./Deploy-AWS)
 - [Deploy: On-Premises](./Deploy-On-Premises)
-- [Deploy: GCP (pre-release)](./Deploy-GCP)
+- [Deploy: GCP](./Deploy-GCP)
 - [Post-deploy testing](./Post-Deploy-Testing)
 
 
