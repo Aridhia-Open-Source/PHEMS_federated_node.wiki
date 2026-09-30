@@ -1,11 +1,5 @@
 # Deploy: GCP (GKE)
 
-> [!WARNING]
-> GCP support requires the pre-release chart version `1.18.0-vac88f4`. Add `--version 1.18.0-vac88f4` to your `helm install` command:
-> ```sh
-> helm install federatednode federated-node/federated-node -f values.yaml --namespace federated-node --version 1.18.0-vac88f4
-> ```
-
 Work through [Deploy: Core](./deploy-core) alongside this guide. The steps here are the GCP-specific additions to your `values.yaml` and the IAM setup to do beforehand.
 
 All authentication uses **Workload Identity** - no service account keys are created or stored.
