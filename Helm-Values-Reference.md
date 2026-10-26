@@ -100,6 +100,27 @@ Exactly one of `azure`, `aws`, `nfs`, or `local` must be provided.
 
 ---
 
+## Dataset volumes
+
+Read-only volumes holding DuckDB/SQLite files for [file datasets](./Datasets#file-datasets-duckdb-and-sqlite). Each entry creates a `ReadOnlyMany` PV, and a PVC named `name` in the tasks namespace to use as the dataset's `volume_claim`. Set exactly one of `local`, `azure`, `aws`, `gcp` or `nfs` per entry.
+
+| Field | Description | Default |
+|---|---|---|
+| `datasetVolumes[].name` | PVC name, referenced by the dataset's `volume_claim` | - |
+| `datasetVolumes[].capacity` | Volume size | `10Gi` |
+| `datasetVolumes[].mountOptions` | List of mount options | `[]` |
+| `datasetVolumes[].local.path` | Directory on the node | - |
+| `datasetVolumes[].azure.shareName` | Azure file share name | - |
+| `datasetVolumes[].azure.secretName` | Secret with the storage account credentials | `azure-storage-secret` |
+| `datasetVolumes[].azure.secretNamespace` | Namespace of that secret | - |
+| `datasetVolumes[].aws.fileSystemId` | EFS filesystem ID | - |
+| `datasetVolumes[].aws.accessPointId` | EFS access point ID (optional) | - |
+| `datasetVolumes[].gcp.bucketName` | GCS bucket, mounted via GCS FUSE | - |
+| `datasetVolumes[].nfs.url` | NFS server hostname or IP | - |
+| `datasetVolumes[].nfs.path` | Path on the NFS server | - |
+
+---
+
 ## Namespaces
 
 | Field | Description | Default |

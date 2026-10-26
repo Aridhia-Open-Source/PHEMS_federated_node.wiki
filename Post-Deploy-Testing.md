@@ -106,12 +106,12 @@ curl --silent --location "$FN_HOST/datasets/" \
     }' | jq .
 ```
 
-The `type` field sets the database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`. Defaults to `postgres` if omitted.
+The `type` field sets the database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`, and from v1.21.0 `duckdb` and `sqlite`. Defaults to `postgres` if omitted. See [Datasets](./Datasets) for examples of each.
 
 Expected response:
 
 ```json
-{ "id": 1 }
+{ "dataset_id": 1, "url": "https://<host>/datasets/test-dataset" }
 ```
 
 Confirm it was saved:

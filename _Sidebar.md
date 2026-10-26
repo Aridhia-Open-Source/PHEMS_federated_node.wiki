@@ -18,6 +18,7 @@
 **Reference**
 - [Helm values reference](./Helm-Values-Reference)
 - [Using the API](./Using-The-API)
+- [Datasets](./Datasets)
 - [User roles](./User-Roles)
 - [Task review](./Task-Review)
 - [Analytics container development](./Analytics-Container-Development)

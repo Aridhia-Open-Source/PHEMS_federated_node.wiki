@@ -55,6 +55,13 @@ The FN injects these environment variables into your container at runtime. You d
 | `WRITE_SCHEMA` | The write schema - if your analysis writes results back to the database, use this schema |
 | `ORACLE_SID` | The database name, provided separately for Oracle connections |
 
+### File datasets (DuckDB / SQLite)
+
+| Variable | Description |
+|---|---|
+| `DATASET_TYPE` | `duckdb` or `sqlite` |
+| `DATASET_PATH` | Full path to the read-only database file, e.g. `/mnt/dataset/clinic.duckdb` |
+
 ### Paths
 
 | Variable | Description |
@@ -109,6 +116,18 @@ driver={MariaDB ODBC 3.2 Driver};Uid=<user>;Pwd=<password>;Server=<host>,<port>;
 ```
 driver={Oracle ODBC Driver};Uid=<user>;PSW=<password>;DBQ=<host>:<port>/<name>;
 ```
+
+**DuckDB** (file dataset):
+```
+driver={DuckDB Driver};Database=/mnt/dataset/<path>;access_mode=read_only;
+```
+
+**SQLite** (file dataset):
+```
+driver={SQLite3};Database=file:/mnt/dataset/<path>?mode=ro&immutable=1;
+```
+
+For file datasets the file is also mounted read-only at `DATASET_PATH` (with `DATASET_TYPE` set to `duckdb` or `sqlite`), so you can open it with the native library instead of ODBC. `DB_USER`, `DB_PSW`, `WRITE_SCHEMA` and `ORACLE_SID` are not set. See [Datasets](./Datasets#file-datasets-duckdb-and-sqlite).
 
 Using it with `pyodbc`:
 
@@ -175,7 +194,7 @@ The `db_query` task submission field:
 }
 ```
 
-`dialect` should match the source database engine (`postgres`, `mssql`, `mysql`, `oracle`, `mariadb`). The pre-fetch connector translates the query if the source and target dialects differ.
+`dialect` should match the source database engine (`postgres`, `mssql`, `mysql`, `oracle`, `mariadb`). `db_query` is not available for DuckDB/SQLite file datasets - the task reads the file directly. The pre-fetch connector translates the query if the source and target dialects differ.
 
 
 ## Resource limits

@@ -44,6 +44,8 @@ TOKEN=$(curl --silent --location "$FN_HOST/refresh_token" \
 
 Datasets are connection mappings to research databases. The FN stores connection details only - data never leaves its source.
 
+See [Datasets](./Datasets) for per-engine examples (PostgreSQL, SQL Server, MySQL, MariaDB, Oracle) and for DuckDB/SQLite file datasets.
+
 ### Register a dataset (admin only)
 
 ```sh
@@ -58,19 +60,20 @@ curl --location "$FN_HOST/datasets/" \
         "password": "db_password",
         "type": "postgres",
         "schema": "public",
-        "write_schema": "results",
+        "schema_write": "results",
         "repository": "your-org/your-task-repo"
     }'
 ```
 
 **Field notes:**
 
-- `type` - database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`. Defaults to `postgres`.
+- `type` - database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`, and from v1.21.0 `duckdb` and `sqlite`. Defaults to `postgres`.
+- `port` - defaults to `5432` whatever the engine, so set it for non-PostgreSQL databases.
 - `schema` - read schema, passed to analytics containers as `CDM_SCHEMA`
-- `write_schema` - write schema, passed to analytics containers as `WRITE_SCHEMA`
+- `schema_write` - write schema, passed to analytics containers as `WRITE_SCHEMA`
 - `repository` - link this dataset to a GitHub repository for outbound mode. When a task CRD comes from this repo, it maps automatically to this dataset. Only one dataset can be linked to a given repository.
 
-Response: `{ "id": 1 }`
+Response: `{ "dataset_id": 1, "url": "https://<host>/datasets/my-dataset" }`
 
 ### List datasets
 
@@ -87,13 +90,13 @@ curl --request PATCH "$FN_HOST/datasets/1" \
     --header "Authorization: Bearer $TOKEN" \
     --data '{
         "schema": "new_schema",
-        "write_schema": "new_results_schema"
+        "schema_write": "new_results_schema"
     }'
 ```
 
 ### Delete a dataset (admin only)
 
-Deletes the dataset mapping, related Kubernetes secrets, and any linked catalogues and dictionaries.
+Deletes the dataset mapping, its credentials secret, and any linked catalogues and dictionaries.
 
 ```sh
 curl --request DELETE "$FN_HOST/datasets/1" \
