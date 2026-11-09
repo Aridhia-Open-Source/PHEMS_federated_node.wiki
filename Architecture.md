@@ -102,7 +102,7 @@ Logins are Keycloak users. Creating the global resources, and revoking things, n
 
 **Which git host?** GitHub, with a GitHub App you create, or a Gitea you run. Each repository's secret holds app credentials (a GitHub App key, or a Gitea OAuth app), and nexus-api mints a short-lived token from them when Dagster asks. For GitHub the token lasts an hour and covers one repository.
 
-**Where do results go?** The results repository is where result zips are committed, and the default limit is 10 MiB per zip. Decide who can read that repository, because anything in a merged results pull request is in git history for good.
+**Where do results go?** The results repository is where result zips are committed, and the default limit is 10 MiB per zip. The zip is pushed to a branch of that repository before anyone has reviewed it, so decide who can read the repository, and remember that anything merged is in git history for good.
 
 **Who reviews?** The merge button on the results pull request is the control. Decide who at the institution has it.
 
