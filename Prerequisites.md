@@ -75,7 +75,7 @@ It applies the Gateway API CRDs (version 1.4.0 unless you pass another) and the 
 
 ## Notes on secrets
 
-Credentials are Kubernetes secrets, not values in your `values.yaml`. The chart creates most of them (database passwords, Keycloak credentials, the Dagster login). [Deploy: Core](./Deploy-Core#create-the-secrets-you-must-provide) lists the few you have to create.
+Credentials are Kubernetes secrets, not values in your `values.yaml`. The chart creates most of them (database passwords, Keycloak credentials, the Dagster login). [Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide) lists the few you have to create.
 
 A few characters cause problems in shell `--from-literal` commands: `"` must be escaped as `\"`, and `%` needs special handling. When in doubt, use a YAML manifest and pre-encode the value with `echo -n "yourvalue" | base64`.
 
