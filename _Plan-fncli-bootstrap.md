@@ -1,6 +1,8 @@
 # Plan: wiki for the 2.x beta, and the fncli bootstrap docs
 
-Status: DRAFT plan, 2026-11-09. Lives on the `beta` branch of the wiki repo only. Do not merge it into `master`: a file on master becomes a public wiki page. No wiki page has been changed yet.
+Status: DRAFT plan, 2026-11-09. Lives on the `beta` branch of the wiki repo only. Do not merge it into `master`: a file on master becomes a public wiki page.
+
+Update, 2026-11-09: the pages are written on `beta`, with two changes to the plan below. The 2.x pages take the plain names (no `Beta-` prefix) and the old pages are renamed `1.x-<name>`, under "1.x (older)" in the sidebar. The 2.x pages are full pages in the style of the old ones, not 10 to 30 line pointers. Delete this file before `beta` is merged into `master`.
 
 ## 1. Where the earlier wiki work stands
 

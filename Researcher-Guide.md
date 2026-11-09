@@ -81,7 +81,7 @@ The task is named `<project name>:PR#<pull request number>`.
 
 ## 3. Wait for the task
 
-The node checks for new pull requests every 30 seconds or so, then queues the task and starts a pod. The task goes through `PENDING`, `QUEUED`, `RUNNING` and then `SUCCESS` or `FAILED`. Your admin can see the run and its logs in Dagster, and can read the task through the API (`GET /projects/<id>/tasks`).
+The node checks for new pull requests every 30 seconds or so, then queues the task and starts a pod. The task goes through `PENDING`, `QUEUED`, `RUNNING` and then `SUCCESS` or `FAILED` (`CANCELED` if it is stopped). Your admin can see the run and its logs in Dagster, and can read the task through the API (`GET /projects/<id>/tasks`).
 
 If nothing seems to happen after a few minutes, the usual causes are on the admin's side: the sensors are stopped, the project or one of its resources is switched off, or your pull request was one of the ignored kinds above. A rejected pull request or a task that cannot start has its reason in `state_cause`.
 
