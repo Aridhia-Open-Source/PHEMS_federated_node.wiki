@@ -90,7 +90,7 @@ A task that **fails** delivers nothing. The container must exit with status 0 to
 
 ## 4. Get your results
 
-When the task succeeds, the node pushes the results to the project's results repository and opens a **results pull request** from a new branch into the repository's default branch. Under the project's `target_dir`, the branch and the files are laid out like this:
+When the task succeeds, the node pushes the results to the project's results repository and opens a **results pull request** from a new branch into the project's results `base_branch`. Under the project's `target_dir`, the branch and the files are laid out like this:
 
 ```
 <target_dir>/<trigger repository name>/<pr number>/<task id>/
