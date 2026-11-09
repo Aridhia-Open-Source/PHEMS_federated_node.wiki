@@ -26,14 +26,14 @@ The project and its repositories stay in node files under `bootstrap/examples/` 
 ## Run an experiment
 
 ```sh
-make experiments up                    # install the databases release (safe to rerun)
+make experiments deploy                    # install the databases release (safe to rerun)
 make experiments build NAME            # build and push the task image
 make experiments seed NAME             # load the dummy data
 make experiments setup NAME            # check the names, register the dataset, then the repositories and project
 make experiments run NAME              # trigger a pull request, follow the task to the results pull request
 ```
 
-These call `fncli experiment up|build|seed|setup|run`. They are safe to rerun after a failure. `setup`, `run`, `teardown` and `down` talk to the node, so they need your context file ([Using fncli](./Using-fncli#the-context-file)). If `make experiments` says "No such command", reinstall fncli from this checkout.
+These call `fncli experiment deploy|build|seed|setup|run`. They are safe to rerun after a failure. `setup`, `run`, `teardown` and `down` talk to the node, so they need your context file ([Using fncli](./Using-fncli#the-context-file)). If `make experiments` says "No such command", reinstall fncli from this checkout.
 
 `setup` first checks that `dataset.yaml` names what the chart makes: its dataset is `dbs.<name>.name` of `values.yaml`, and its secret reads the Kubernetes secret `dbs.<name>.secret.name` in `experiments`. A name that does not match fails here, before the node gets a dataset it cannot use. Then it applies `dataset.yaml`, and the experiment's globals and project files if it has them.
 
@@ -52,7 +52,7 @@ It needs `fncli` directly, because `make` would take the `--` option for itself.
 
 1. Put the image's source in `experiments/sources/NAME` (or in `experiments/NAME/image/`). The image reads the task contract ([Analytics container development](./Analytics-Container-Development)): `CONNECTION_STRING`, `CDM_SCHEMA`, `WRITE_SCHEMA`, and it writes to `ARTIFACT_PATH`.
 2. Copy an existing experiment folder to `NAME`, and change the names and the seed: `values.yaml` (`dbs.NAME`), `dataset.yaml` (the dataset and secret must match it), `trigger.json` (the image), `project.env`, and copies of the globals and project node files for the repositories and the project.
-3. Run `make experiments up`. It upgrades the release with the new database, so it works on a running cluster. Then `build`, `seed`, `setup` and `run`.
+3. Run `make experiments deploy`. It upgrades the release with the new database, so it works on a running cluster. Then `build`, `seed`, `setup` and `run`.
 
 A dataset name is unique across the node, so two experiments cannot share one. A node file whose project names a dataset that is not on the node is blocked, so `setup` the experiment before applying its project.
 

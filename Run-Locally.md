@@ -140,7 +140,7 @@ The example already matches this guide: nexus-api at `http://localhost:5000`, th
 Both demos use one dataset, `demo-db`: a tiny Postgres with a `cdm.person` table of three rows and an empty `results` schema, in its own `experiments` release.
 
 ```sh
-make experiments up                 # the release: the database, its role and secret
+make experiments deploy                 # the release: the database, its role and secret
 make experiments seed demo          # the schemas and rows
 make experiments setup demo         # registers demo-db (and its secret) with the node
 kubectl get pods -n experiments     # the database Running
@@ -250,7 +250,7 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | `fncli: command not found` | `pipx ensurepath`, then a new terminal |
 | `No such command 'diff'` or `No module named 'fncli'` | fncli points at another checkout: rerun the `pipx install` from this one |
 | `Nothing was applied, these secret values cannot be read`, or `missing` in the diff | Set what it names: `GH_APP_ID` and `GH_INSTALLATION_ID` in `.dev.env`, the key file at the path in your globals file, and for the demo database the `make experiments` steps |
-| `No experiments deployment: run fncli experiment up first` | `make experiments up` |
+| `No experiments deployment: run fncli experiment deploy first` | `make experiments deploy` |
 | `Writing to a GitHub repo needs RESEARCHER_GIT_TOKEN, or gh auth login` | Step 8, item 5 |
 | A merged pull request does nothing | `fncli sensor-status`. Sensors are stopped by default: `fncli start-sensor --group all` |
 | `fncli demo`: `The node does not match ... yet` | `fncli apply` the globals file, then the project file, then the demo again |
@@ -275,6 +275,6 @@ Nothing is deleted in your GitHub repository, and the dataset stays.
 | Delete the cluster and the registries | `./scripts/cluster.sh down --remove-registries` |
 | Teardown, new cluster and deploy in one go | `make nuke` |
 
-`make teardown` wipes the node's data and releases the cluster's owner. It keeps the `experiments` release, so the demo database survives. After `make teardown` and `make deploy`, or `make nuke`, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `bootstrap/` and the App's key file are untouched. After `make nuke`, run `make experiments up` again if `kubectl get pods -n experiments` shows nothing.
+`make teardown` wipes the node's data and releases the cluster's owner. It keeps the `experiments` release, so the demo database survives. After `make teardown` and `make deploy`, or `make nuke`, run `tilt up --stream` again, then `fncli start-sensor --group all`, then the demo. Your `.dev.env`, `dev.values.yaml`, `bootstrap/context.yaml`, your files under `bootstrap/` and the App's key file are untouched. After `make nuke`, run `make experiments deploy` again if `kubectl get pods -n experiments` shows nothing.
 
 `make experiments down` removes every experiment's dataset from the node and then the release. It stops while a demo project still uses `demo-db`: delete that project first.
