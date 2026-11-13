@@ -1,16 +1,14 @@
 # Using the API
 
-This guide covers everyday API interactions for administrators and researchers. Full interactive API docs are available at https://aridhia-open-source.github.io/PHEMS_federated_node/
+This guide covers everyday interactions with the nexus-api of a Federated Node 2.x: logging in, what the routes are for, and the conventions they share. A researcher does not need the API to run a task: see the [Researcher guide](./Researcher-Guide).
 
-We also provide a Postman collection with some degree of response automation.
-
-You can find it in the repository: https://github.com/Aridhia-Open-Source/federatednode-postman
+Every node serves its own interactive reference at `/docs`, for example `https://fn.your-institution.example.com/docs`, and the same description as `openapi.json` (also in the repo's [nexus/api](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/tree/beta/nexus/api) folder). Treat those as the source of truth for request and response bodies.
 
 
 ## Setup
 
 ```sh
-export FN_HOST=https://fn.your-institution.example.com
+export FN=https://fn.your-institution.example.com
 ```
 
 
@@ -18,253 +16,131 @@ export FN_HOST=https://fn.your-institution.example.com
 
 ### Login
 
+`/login` takes form fields, not JSON, and returns a bearer token:
+
 ```sh
-TOKEN=$(curl --silent --location "$FN_HOST/login" \
-    --header "Content-Type: application/x-www-form-urlencoded" \
-    --data-urlencode "username=your@email.com" \
-    --data-urlencode "password=yourpassword" | jq -r '.token')
+TOKEN=$(curl --silent "$FN/login" \
+    -F "username=your@email.com" \
+    -F "password=yourpassword" | jq -r '.token')
+
+AUTH=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json")
 ```
 
-Tokens are valid for 30 days by default (configurable via `token.life`). The token survives cluster restarts.
-
-All subsequent calls pass the token as: `--header "Authorization: Bearer $TOKEN"`
+Tokens are valid for 8 hours by default (the chart value `token.life`).
 
 ### Refresh a token
 
-A token can be refreshed before it expires. Ideally do this every 29 days to avoid downtime.
-
 ```sh
-TOKEN=$(curl --silent --location "$FN_HOST/refresh_token" \
-    --request POST \
-    --header "Authorization: Bearer $TOKEN" | jq -r '.token')
+curl --silent -X POST "$FN/refresh_token" "${AUTH[@]}"
 ```
 
 
-## Datasets
+## The routes
 
-Datasets are connection mappings to research databases. The FN stores connection details only - data never leaves its source.
+| Area | Routes | Who |
+|---|---|---|
+| Health | `GET /health_check`, `GET /ready_check` | No login needed |
+| Login | `POST /login`, `POST /refresh_token` | Anyone with an account |
+| Global resources | `/global/secrets`, `/global/providers`, `/global/datasets`, `/global/repositories/triggers`, `/global/repositories/results` | Admin to create, change and revoke |
+| Users | `/global/users` | Admin |
+| Projects | `/projects`, `/projects/<id>` | Admin to create |
+| Assignments | `/projects/<id>/datasets`, `.../secrets`, `.../repositories/triggers`, `.../repositories/results` | Admin |
+| Tasks and results | `/projects/<id>/tasks`, `/projects/<id>/results` | Task rights. `GET /tasks` (every task) is admin |
+| Sensors | `/dagster/sensors` | Admin |
+| Health checks | `GET .../healthcheck` on the node, a project, and each resource | Admin |
 
-See [Datasets](./Datasets) for per-engine examples (PostgreSQL, SQL Server, MySQL, MariaDB, Oracle) and for DuckDB/SQLite file datasets.
+The pattern for each kind of resource is the same: `GET` lists or reads, `POST` creates (globals), `PUT` assigns (to a project), `PATCH` changes, `DELETE` removes. The id in the URL of an assignment is the **global resource's id**, not the assignment's.
 
-### Register a dataset (admin only)
 
-```sh
-curl --location "$FN_HOST/datasets/" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "name": "my-dataset",
-        "host": "db.your-institution.example.com",
-        "port": 5432,
-        "username": "db_user",
-        "password": "db_password",
-        "type": "postgres",
-        "schema": "public",
-        "schema_write": "results",
-        "repository": "your-org/your-task-repo"
-    }'
-```
+## Conventions
 
-**Field notes:**
-
-- `type` - database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`, and from v1.21.0 `duckdb` and `sqlite`. Defaults to `postgres`.
-- `port` - defaults to `5432` whatever the engine, so set it for non-PostgreSQL databases.
-- `schema` - read schema, passed to analytics containers as `CDM_SCHEMA`
-- `schema_write` - write schema, passed to analytics containers as `WRITE_SCHEMA`
-- `repository` - link this dataset to a GitHub repository for outbound mode. When a task CRD comes from this repo, it maps automatically to this dataset. Only one dataset can be linked to a given repository.
-
-Response: `{ "dataset_id": 1, "url": "https://<host>/datasets/my-dataset" }`
-
-### List datasets
-
-```sh
-curl "$FN_HOST/datasets/" \
-    --header "Authorization: Bearer $TOKEN"
-```
-
-### Update a dataset
-
-```sh
-curl --request PATCH "$FN_HOST/datasets/1" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "schema": "new_schema",
-        "schema_write": "new_results_schema"
-    }'
-```
-
-### Delete a dataset (admin only)
-
-Deletes the dataset mapping, its credentials secret, and any linked catalogues and dictionaries.
-
-```sh
-curl --request DELETE "$FN_HOST/datasets/1" \
-    --header "Authorization: Bearer $TOKEN"
-```
+- **Enabled and revoked.** Every resource has an `enabled` flag, which anyone allowed to manage it can flip, and a `revoked` flag, which is admin only and takes effect at once. Only a resource that is enabled and not revoked is used. See [Operations](./Operations#switch-things-on-and-off).
+- **Soft delete.** `DELETE` hides the record and frees its name. A resource that projects still use gives a `409` that lists them.
+- **Health checks.** A failing check is reported in the response body with a status of 200, never a 500, and never contains a secret value.
+- **Secrets are write-only.** No call returns a secret's values or even its key names.
+- **Unknown fields.** Some create bodies (a dataset, for example) ignore fields they do not know, so read a record back after creating it.
+- **Bad input.** An invalid request body is a `400`. A move a record's state does not allow is a `409`.
 
 
 ## Users
 
-### Create a user (admin only)
+Logins are Keycloak users. An admin creates and lists them through the API:
 
 ```sh
-curl --location "$FN_HOST/users/" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "email": "researcher@institution.com",
-        "role": "User"
-    }'
+# Create a user. The response shows a temporary password, once.
+curl -sS -X POST "$FN/global/users" "${AUTH[@]}" -d '{
+  "email": "researcher@your-institution.example.com",
+  "firstName": "Ada",
+  "lastName": "Researcher",
+  "role": "Users"
+}' | jq
+
+# List users, with their roles and whether they still have to set a password
+curl -sS "$FN/global/users" "${AUTH[@]}" | jq
 ```
 
-Available roles: `Super Administrator`, `Administrator`, `User`. See [User Roles](./user-roles).
+Only `email` is required. `username` defaults to the email, and `role` to `Users`. A user that already exists is a `400`.
 
-If the user doesn't already exist in Keycloak they will be created. Administrator accounts cannot be created via the API - use `firstUserSecret` at deploy time or Keycloak directly.
+The new user changes the temporary password with `PUT /global/users/reset-password` and the body `{"email": "...", "tempPassword": "...", "newPassword": "..."}`, which needs no login.
 
-### Grant a user access to a dataset
+The node's roles are realm roles in Keycloak:
 
-Users with the `User` role cannot run tasks until they've been granted access to a specific dataset.
+| Role | Used for |
+|---|---|
+| `Users` | A basic login. Researchers do not need one in the common case: they work in git. |
+| `Administrator` | Registers and revokes the global resources, creates users, and manages projects. |
+| `Super Administrator` | Everything an `Administrator` can do, plus the wider Keycloak realm permissions. |
+| `System` | Integrations. Dagster logs in to nexus-api as a system user. |
 
-```sh
-curl --location "$FN_HOST/datasets/token_transfer" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "title": "Research Project X",
-        "project_name": "project-x",
-        "requested_by": {
-            "email": "researcher@institution.com"
-        },
-        "description": "Access for benchmarking study",
-        "proj_start": "2024-10-01",
-        "proj_end": "2025-10-01",
-        "dataset_id": 1
-    }'
-```
+The first admin is created at install time from `firstUserSecret` ([Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide)).
 
 
-## Container registries
+## Datasets, repositories, projects
 
-The FN controls which images can run against your data. Registries must be explicitly registered, and images can optionally be restricted to an allowlist.
+These are covered where you set them up:
 
-### Register a registry (admin only)
-
-```sh
-curl --location "$FN_HOST/registries/" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "url": "ghcr.io/your-org",
-        "username": "github-username",
-        "password": "github-PAT"
-    }'
-```
-
-### Update registry credentials
-
-```sh
-curl --request PATCH "$FN_HOST/registries/1" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "password": "new-github-PAT"
-    }'
-```
-
-### Delete a registry (admin only)
-
-Removes the registry and all associated container allowlist entries.
-
-```sh
-curl --request DELETE "$FN_HOST/registries/1" \
-    --header "Authorization: Bearer $TOKEN"
-```
-
-### Allowlist an image (admin only)
-
-Only relevant when `federatedNode.enable_image_whitelist: true`. When image whitelisting is off (the default), any image from a registered registry is allowed.
-
-```sh
-curl --location "$FN_HOST/containers" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "name": "my-analysis",
-        "registry": "ghcr.io/your-org",
-        "tag": "1.0"
-    }'
-```
+- Dataset fields and checks: [Datasets](./Datasets).
+- Switching things on and off: [Operations](./Operations#switch-things-on-and-off).
 
 
 ## Tasks
 
-### Submit a task
+A task is normally created by a merged pull request, so there is no "submit" call to learn: see [Researcher guide](./Researcher-Guide). Through the API you look at tasks and manage them (admin):
 
 ```sh
-curl --location "$FN_HOST/tasks/" \
-    --header 'Content-Type: application/json' \
-    --header "Authorization: Bearer $TOKEN" \
-    --data '{
-        "name": "my-analysis",
-        "executors": [
-            {
-                "image": "ghcr.io/your-org/my-analysis:1.0",
-                "env": {
-                    "MY_PARAM": "value"
-                }
-            }
-        ],
-        "tags": {
-            "dataset_id": 1
-        },
-        "description": "Running benchmarking analysis"
-    }'
+# The tasks of a project, with their status
+curl -sS "$FN/projects/$PROJECT_ID/tasks" "${AUTH[@]}" | jq
+
+# One task
+curl -sS "$FN/projects/$PROJECT_ID/tasks/$TASK_ID" "${AUTH[@]}" | jq
+
+# The pull request that created it
+curl -sS "$FN/projects/$PROJECT_ID/tasks/$TASK_ID/trigger" "${AUTH[@]}" | jq
+
+# Its results delivery
+curl -sS "$FN/projects/$PROJECT_ID/tasks/$TASK_ID/results" "${AUTH[@]}" | jq
+
+# Queue a failed or canceled task for another attempt
+curl -sS -X POST "$FN/projects/$PROJECT_ID/tasks/$TASK_ID/retry" "${AUTH[@]}" | jq
 ```
 
-Additional optional fields in the task body:
+A task's status is `PENDING`, `QUEUED`, `RUNNING`, `SUCCESS`, `FAILED` or `CANCELED`. The reason a task cannot start or a pull request was rejected is in `state_cause`.
 
-- `executors[].env` - key/value pairs passed as environment variables to the analytics container (in addition to the standard DB connection vars)
-- `db_query` - pre-fetch data from the dataset DB before the container runs (see [Analytics Container Development](./analytics-container-development))
-- `inputs` - input file mappings
-- `outputs` - output path mappings
+Read a run's logs in the Dagster UI ([Operations](./Operations#reading-a-run)).
 
-### Check task status
+`POST /projects/<id>/tasks` creates a task without a pull request, but results delivery is built around the pull request, so such a task has no results delivery. Use a pull request.
+
+
+## Sensors
+
+Nothing runs until the Dagster sensors are started. As an admin, start and stop them from the API:
 
 ```sh
-curl "$FN_HOST/tasks/$TASK_ID" \
-    --header "Authorization: Bearer $TOKEN"
+# Start every sensor
+curl -sS -X PATCH "$FN/dagster/sensors" "${AUTH[@]}" -d '{"status": "RUNNING"}' | jq
+
+# Stop one
+curl -sS -X PATCH "$FN/dagster/sensors/task_launcher_sensor" "${AUTH[@]}" -d '{"status": "STOPPED"}' | jq
 ```
 
-### List all tasks (admin only)
-
-```sh
-curl "$FN_HOST/tasks/" \
-    --header "Authorization: Bearer $TOKEN"
-```
-
-### Cancel a task (admin only)
-
-```sh
-curl --request POST "$FN_HOST/tasks/$TASK_ID/cancel" \
-    --header "Authorization: Bearer $TOKEN"
-```
-
-### Retrieve results
-
-Once status is `COMPLETE` (and approved if task review is enabled):
-
-```sh
-curl "$FN_HOST/tasks/$TASK_ID/results" \
-    --header "Authorization: Bearer $TOKEN" \
-    --output results.tar.gz
-```
-
-
-## Audit logs
-
-```sh
-curl "$FN_HOST/admin/audit" \
-    --header "Authorization: Bearer $TOKEN"
-```
-
+`GET /dagster/sensors` lists each sensor with its status and its latest tick. See [Operations](./Operations#start-the-sensors).

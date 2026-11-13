@@ -1,35 +1,36 @@
-# Deploy: On-Premises
+# Deploy on-premises (UNTESTED)
 
-Work through [Deploy: Core](./deploy-core) alongside this guide.
-
-This guide covers production on-premises deployments using distributions commonly used in healthcare and enterprise environments. Local single-node setups (e.g. for development) are covered briefly at the end.
+Work through [Deploy: Core](./Deploy-Core) alongside this page. It covers production on-premises deployments on distributions common in healthcare and enterprise environments. A local single-node setup is covered under [Local host path](#local-host-path-single-node-only).
 
 
 ## Choosing a distribution
 
-The FN has been tested on **RKE2** and that is the recommended distribution for on-premises deployments. It is hardened by default (CIS benchmark), uses containerd, and is well suited to healthcare and regulated environments.
+**RKE2** is the recommended distribution for on-premises. It is hardened by default (CIS benchmark), uses containerd, and suits regulated environments. Its default network plugin, Canal, enforces NetworkPolicy, which the chart relies on.
 
-Other CNCF-conformant distributions - including k3s and kubeadm - should work given the FN has no hard dependency on any specific distribution, but these have not been formally tested. The steps in this guide are written for RKE2 and note where behaviour may differ on other distributions.
+The steps below are written for RKE2 and say where k3s or kubeadm differ.
 
 
-## Before you start
+## Prerequisites
 
-Complete [Prerequisites](./prerequisites), including the **Gateway API and Traefik CRD pre-install step** - this is required before `helm install` if you are using Traefik as your ingress.
+| You need | Why |
+|---|---|
+| A cluster whose network plugin **enforces NetworkPolicy** (Canal or Calico, Cilium) | The chart denies task pods all traffic except DNS, private address ranges and the dataset databases you list. A plugin that ignores NetworkPolicy makes that rule do nothing. |
+| Shared storage that is **ReadWriteMany**: an NFS export, or a local path on a single node | Task pods and Dagster's run pods write results to the same volume. |
+| A **PostgreSQL** server the cluster can reach, and an admin login | Holds the FN's databases. The chart creates them for you. |
+| An address for Traefik that users can reach, and a DNS record for `host` | Ingress. See below. |
+| A TLS certificate for `host`, from your CA | Or cert-manager that you run yourself. |
+| The Gateway API and Traefik CRDs | [Prerequisites](./Prerequisites#install-the-gateway-api-and-traefik-crds). Required before `helm install` if you use the chart's Traefik. |
 
 
 ## Storage
 
-The FN requires a `ReadWriteMany` persistent volume for task results. The chart creates its own StorageClass (`federatednode-shared-results`) and PersistentVolume. You configure which backend that volume uses.
+The chart builds a StorageClass (`<release>-dagster-artifacts`) and a PersistentVolume for the results. You choose which backend sits behind them under `storage`.
 
-### NFS (recommended for multi-node production clusters)
+### NFS (recommended for multi-node clusters)
 
-NFS is the most practical `ReadWriteMany` solution for on-premises multi-node clusters. Any node in the cluster can read and write results without pod scheduling constraints.
+NFS is the most practical `ReadWriteMany` option on-premises: any node can read and write results with no pod scheduling constraints. You need an NFS server every cluster node can reach (a NAS, a Linux host, or existing storage infrastructure).
 
-**Prerequisites:**
-
-- An NFS server accessible from all cluster nodes (a dedicated NAS, a standalone Linux host, or existing storage infrastructure)
-
-Ensure the export directory on your NFS server is writable by the FN pods, which run as non-root UID 1000:
+Make the export writable by the FN's non-root user, UID 1000:
 
 ```sh
 mkdir -p /exports/federated-node
@@ -37,81 +38,77 @@ chown 1000:1000 /exports/federated-node
 chmod 775 /exports/federated-node
 ```
 
-**Add to values.yaml:**
-
 ```yaml
 storage:
   capacity: 50Gi
   nfs:
-    url: 192.168.1.100            # your NFS server IP or hostname
-    path: /exports/federated-node # exported path on the NFS server
+    provisioner: nfs.csi.k8s.io
+    url: 192.168.1.100              # your NFS server IP or hostname
+    path: /exports/federated-node   # the exported path
 ```
 
-> **Optional:** If you have [csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) installed, you can set `storage.nfs.provisioner: nfs.csi.k8s.io` to use it as the StorageClass provisioner label. It is not required - the NFS mount works without it.
+Set `provisioner` even if you have no NFS CSI driver ([csi-driver-nfs](https://github.com/kubernetes-csi/csi-driver-nfs) is one): the chart writes it into the StorageClass, which is invalid empty. The volume itself is a plain NFS mount, and is mounted `hard`.
 
-### Local host path (single-node or development only)
+### Local host path (single node only)
 
-Local path storage pins task pods to the node that holds the data. This is fine for single-node clusters or development, but not suitable for multi-node production - if the pod is scheduled on a different node it won't find its volume.
-
-Create the directory, ensuring the FN's non-root user (UID 1000) can write to it:
+A local path pins the pods to the node that holds the data. It is fine for a single-node cluster or development, and wrong for a multi-node production cluster: a pod scheduled on another node finds no volume.
 
 ```sh
 mkdir -p /data/federated-node/results
 chown 1000:1000 /data/federated-node/results
 ```
 
-**Add to values.yaml:**
-
 ```yaml
 storage:
   capacity: 50Gi
   local:
-    path: /data/federated-node/results
+    artifacts: /data/federated-node/results
 ```
+
+`storage.local.artifacts` is the directory the results volume uses. `storage.local.dbpath` is only used when the chart runs its own development PostgreSQL.
 
 
 ## Ingress
 
-The FN uses Traefik with the Kubernetes Gateway API. The chart bundles Traefik as a subchart - you do not need to install it separately, and you do not need to remove or disable any existing ingress controller on your cluster.
+The chart's Traefik uses the Kubernetes Gateway API. You do not install it separately, and you do not need to remove or disable another ingress controller on the cluster.
 
-### Coexistence with existing ingress controllers
+### Coexisting with a bundled ingress controller
 
-RKE2 and k3s both ship with their own bundled Traefik instance. The FN's Traefik can run alongside it without conflict. The two instances are isolated by design:
+RKE2 and k3s ship their own ingress controller. The FN's Traefik runs beside it without conflict, because they watch different objects:
 
-- RKE2/k3s's Traefik registers as IngressClass `traefik` and watches standard `Ingress` resources
-- The FN's Traefik registers its own GatewayClass (`traefik-fn-gateway-class`) and only watches `Gateway` and `HTTPRoute` resources that reference that class
+- The bundled controller watches standard `Ingress` resources.
+- The FN's Traefik registers its own GatewayClass (`traefik-fn-gateway-class`) and only watches the `Gateway` and `HTTPRoute` objects that use it.
 
-They route completely independently and neither will interfere with the other's traffic.
-
-The one practical consideration is **port exposure**: if your existing ingress controller already claims port 443 on all nodes, you need to expose the FN's Traefik on a different address - either via a separate IP (MetalLB pool, floating IP), a different NodePort, or behind your existing load balancer as a named virtual host. See the [Exposing Traefik](#exposing-traefik-to-your-network) section below.
+The one thing to plan for is **port exposure**. If the bundled controller already claims port 443 on every node, give the FN's Traefik a different address: its own IP (a MetalLB pool or a floating IP), a different NodePort, or a named virtual host behind your existing load balancer.
 
 ### kubeadm
 
-No bundled ingress. Install the Gateway API and Traefik CRDs (see [Prerequisites](./prerequisites)) and set `traefik.enabled: true` in your values.
+There is no bundled ingress. Install the CRDs (see Prerequisites above) and set `traefik.enabled: true`.
 
 
-## Exposing Traefik to your network
+## Exposing Traefik
 
-Traefik listens internally on port **8443** (HTTPS) and **8000** (HTTP). You need to make port 443 accessible to users. The right approach depends on your infrastructure.
+Traefik listens inside the cluster on port **8443** (HTTPS) and **8000** (HTTP). Its Service maps them to ports **443** and **80**. How users reach port 443 depends on your infrastructure.
 
-### Using a hardware or software load balancer (recommended)
+### A load balancer (recommended)
 
-If your environment has an existing load balancer (F5, HAProxy, nginx, MetalLB), configure it to forward port 443 to the Traefik service's NodePort or ClusterIP.
+If you have a hardware or software load balancer (F5, HAProxy, nginx, MetalLB), forward port 443 to the Traefik Service.
 
-**[MetalLB](https://metallb.universe.tf)** is a common choice for on-premises Kubernetes - it gives Traefik a real external IP from your network's address range without needing cloud infrastructure. Follow the [MetalLB installation guide](https://metallb.universe.tf/installation/) to set it up, then once Traefik has claimed an IP, add that to your DNS for the `host` value in your FN values.
+[MetalLB](https://metallb.universe.tf) is a common choice on-premises: it gives Traefik a real address from your network's range without any cloud infrastructure. Install it, wait until Traefik has claimed an address, and use that for the DNS record of `host`.
 
-If you want to lock Traefik to a specific IP rather than letting MetalLB assign one, set it explicitly:
+To fix Traefik to a known address rather than letting the load balancer pick one:
 
 ```yaml
 traefik:
   enabled: true
   service:
-    spec:
-      externalIPs:
-        - 192.168.1.200
+    externalIPs:
+      - 192.168.1.200
 ```
 
-### Using NodePort with an external reverse proxy
+The key is `traefik.service.externalIPs`.
+
+### A NodePort behind a reverse proxy
 
 If you cannot run MetalLB, expose Traefik as a NodePort and point an existing reverse proxy (nginx, HAProxy) at it:
 
@@ -122,111 +119,84 @@ traefik:
     type: NodePort
 ```
 
-Then configure your reverse proxy to forward `443 -> <any-node-ip>:<traefik-nodeport>`.
+Then forward `443` on the proxy to `<any node IP>:<Traefik NodePort>`. Find the port with `kubectl get svc -n federated-node -l app.kubernetes.io/name=traefik`.
 
 
 ## TLS
 
-### With cert-manager (recommended if you have a public or ACME-compatible CA)
+### An existing certificate
 
-cert-manager automates certificate renewal. Install it via the FN chart itself:
-
-```yaml
-cert-manager:
-  enabled: true
-  installCRDs: true
-```
-
-For internal CA or Let's Encrypt with DNS-01 challenge, configure a ClusterIssuer after deployment. The FN chart's built-in issuer uses Let's Encrypt with DNS-01 (Azure or AWS DNS). For other DNS providers, install cert-manager separately and manage the ClusterIssuer manually, pointing it at your CA.
-
-### With an existing certificate
-
-If your institution has a PKI or provides certificates from an internal CA:
+If your institution has a PKI or issues certificates from an internal CA:
 
 ```sh
-kubectl create secret tls tls \
-    --key server.key \
-    --cert server.crt \
-    -n federated-node
+kubectl create secret tls tls -n federated-node --key server.key --cert server.crt
 ```
-
-Reference it in values:
 
 ```yaml
 tls:
   secretName: tls
 ```
 
-The certificate's CN or SAN must match your `host` value. Intermediate certificates should be bundled into `server.crt` (full chain).
+The certificate's CN or SAN must match `host`. Bundle intermediate certificates into `server.crt` (the full chain).
 
-### Self-signed (internal/development only)
+### Automatic renewal
+
+The chart's own cert-manager issuer only supports Azure DNS and Route 53. For an internal CA, or Let's Encrypt with another DNS provider, run cert-manager yourself, create your own ClusterIssuer and a Certificate in the release namespace that writes the secret named by `tls.secretName`, and leave `cert-manager.enabled` off.
+
+### Self-signed (internal or test use only)
 
 ```sh
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout server.key \
-  -out server.crt \
+  -keyout server.key -out server.crt \
   -subj "/CN=fn.your-institution.internal"
 
-kubectl create secret tls tls \
-    --key server.key \
-    --cert server.crt \
-    -n federated-node
+kubectl create secret tls tls -n federated-node --key server.key --cert server.crt
 ```
 
-Clients will need to trust your CA or accept the self-signed cert.
+Clients (browsers, `curl`, scripts) must trust your CA or accept the certificate.
 
 
 ## PostgreSQL
 
-Provide an external PostgreSQL instance. Options commonly used on-prem:
+Provide the server yourself. Options in common use on-premises:
 
-- **CloudNativePG** or **Zalando Postgres Operator** - run a managed PostgreSQL cluster inside Kubernetes
-- **Standalone PostgreSQL** on a VM or bare-metal host outside the cluster
-- **Patroni** - for HA PostgreSQL
+- **CloudNativePG** or the **Zalando Postgres Operator**: a managed PostgreSQL cluster inside Kubernetes.
+- **Standalone PostgreSQL** on a VM or bare-metal host outside the cluster.
+- **Patroni** for high availability.
 
-The FN does not need a dedicated server - a shared PostgreSQL instance with a dedicated database and user is sufficient. The FN creates its own schema on first boot.
+The FN does not need a dedicated server. A shared one is fine: the chart creates its own databases and roles on it (`fn_nexus`, `keycloak_db` and `dagster`). The `db.superuser` login needs the right to create them. Set `db.enforceSSL: true` unless the database is on the same host, and then also set `dagster.postgresql.postgresqlParams.sslmode: require`. Size it for the FN's metadata only: 1 vCPU and 2 GB RAM is enough to start.
 
-Minimum: PostgreSQL 12, 1 vCPU, 2 GB RAM for the FN's own metadata database.
+If a DBA owns the databases and you have no admin login, see [Deploy: Core](./Deploy-Core#databases).
 
 
 ## Pod security
 
-The FN pods run non-root (`runAsNonRoot: true`, UID 1000) with `allowPrivilegeEscalation: false`, all Linux capabilities dropped, and `seccompProfile: RuntimeDefault`. This is compatible with:
+The FN pods run non-root with `allowPrivilegeEscalation: false`, all Linux capabilities dropped and a `RuntimeDefault` seccomp profile. That fits RKE2's default Pod Security Standards and CIS-hardened profiles.
 
-- RKE2's default Pod Security Standards (`restricted` or `baseline` namespace labels)
-- CIS-hardened cluster profiles
+If the cluster enforces `restricted`, label the FN namespaces as in [Deploy: Core](./Deploy-Core#7-cluster-hardening). The `tasks` namespace runs whatever images researchers supply, so use `baseline` there unless you control all of them.
 
-If your cluster enforces `restricted` Pod Security Standards, label the FN namespaces accordingly:
+The chart also creates a `ClusterRole` for the backend (it creates storage and task pods for each task), so the user running `helm install` must be allowed to create cluster roles.
 
-```sh
-kubectl label namespace federated-node \
-  pod-security.kubernetes.io/enforce=restricted
 
-kubectl label namespace keycloak \
-  pod-security.kubernetes.io/enforce=restricted
+## DNS inside the cluster
 
-kubectl label namespace tasks \
-  pod-security.kubernetes.io/enforce=baseline
-```
-
-The `tasks` namespace runs analytics containers whose security posture depends on the images your researchers provide - use `baseline` there unless you control all analytics images.
-
-The chart also creates a `ClusterRole` giving the backend service account broad permissions over pods, PVs, PVCs, jobs, and secrets (needed to dynamically create per-task storage and run task pods). This is expected behaviour - ensure your cluster's RBAC policies permit ClusterRole creation by the deploying user.
+Task pods may send DNS lookups only to the pods in `taskNetworkPolicy.dns`. The default is the pods labelled `k8s-app: kube-dns` in `kube-system`. If your distribution labels its DNS pods differently, or you run NodeLocal DNSCache, change that value or tasks cannot resolve their dataset host.
 
 
 ## Complete values.yaml example (RKE2, NFS, MetalLB)
 
 ```yaml
 host: fn.your-institution.internal
+nodeId: your-institution
 
 db:
-  host: postgres.db.svc.cluster.local   # or external PostgreSQL host
-  name: federated_node_db
+  host: &dbHost postgres.db.svc.cluster.local   # or your external PostgreSQL host
   port: 5432
-  user: fn_user
+  superuser: fn_admin
+  enforceSSL: true
   secret:
-    name: fn-db-secret
-    key: value
+    name: postgres-superuser
+    key: password
 
 firstUserSecret:
   name: fn-first-user
@@ -238,48 +208,52 @@ firstUserSecret:
 storage:
   capacity: 50Gi
   nfs:
-    provisioner: nfs-client
+    provisioner: nfs.csi.k8s.io
     url: 192.168.1.100
     path: /exports/federated-node
 
 traefik:
   enabled: true
   service:
-    spec:
-      externalIPs:
-        - 192.168.1.200   # MetalLB or static IP
+    externalIPs:
+      - 192.168.1.200   # MetalLB or static address
 
 tls:
-  secretName: tls   # pre-created TLS secret
-
-keycloak:
-  replicas: 2
-
-cleanupTime: 7
+  secretName: tls       # the pre-created TLS secret
 
 integrations:
   domains:
     - https://fn.your-institution.internal
+
+dagster:
+  enabled: true
+  postgresql:
+    postgresqlHost: *dbHost
+    postgresqlParams:
+      sslmode: require
 ```
 
 
 ## Networking checklist
 
-Before deploying, confirm:
+Before deploying, confirm that:
 
-- [ ] Cluster nodes can reach your PostgreSQL host on port 5432
-- [ ] Cluster nodes can reach your NFS server on the NFS port (2049)
-- [ ] Cluster nodes can reach container registries (ghcr.io, and wherever your analytics images are hosted)
-- [ ] The Traefik external IP or NodePort is reachable from researcher workstations
-- [ ] If using the Task Controller: cluster nodes have outbound HTTPS access to github.com
-- [ ] If using cert-manager with DNS-01: cluster nodes can reach your DNS provider's API
+- [ ] Cluster nodes can reach PostgreSQL on port 5432.
+- [ ] Cluster nodes can reach the NFS server on port 2049.
+- [ ] Cluster nodes can pull from `ghcr.io` and from wherever your analytics images live.
+- [ ] Cluster nodes have outbound HTTPS to your git host (`api.github.com` for GitHub).
+- [ ] The Traefik address, or NodePort, is reachable from researcher and admin workstations.
+- [ ] Each dataset database is reachable from the tasks namespace. The default `taskNetworkPolicy.privateEgress` covers `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. A database outside those ranges needs a `taskNetworkPolicy.datasetEgress` rule ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
+- [ ] If you use a DNS-01 certificate, the cluster can reach your DNS provider's API.
 
 
-## Deploy
+## Known issues
 
-Return to [Deploy: Core](./deploy-core) step 8 and run `helm install` with your completed `values.yaml`.
+- **Two controllers want port 443.** On RKE2 or k3s the bundled ingress controller may already hold it. Give the FN's Traefik its own address.
+- **A task cannot reach a database on an address outside the private ranges.** Add a `taskNetworkPolicy.datasetEgress` rule.
+- **Pods cannot write to the NFS export.** Check ownership and mode on the export as above, and your NFS server's squash settings.
 
 
 ## Next step
 
-[Post-Deploy Testing](./post-deploy-testing)
+[Post-deploy testing](./Post-Deploy-Testing)

@@ -8,22 +8,16 @@
 **Getting started**
 - [Prerequisites](./Prerequisites)
 - [Deploy: Core](./Deploy-Core)
-- [Deploy: Azure (AKS)](./Deploy-Azure)
-- [Deploy: AWS (EKS)](./Deploy-AWS)
-- [Deploy: On-Premises](./Deploy-On-Premises)
-- [Deploy: GCP](./Deploy-GCP)
+- [Deploy on Azure (UNTESTED)](./Deploy-Azure)
+- [Deploy on AWS (UNTESTED)](./Deploy-AWS)
+- [Deploy on GCP (UNTESTED)](./Deploy-GCP)
+- [Deploy on-premises (UNTESTED)](./Deploy-On-Premises)
 - [Post-deploy testing](./Post-Deploy-Testing)
 
 
-**Reference**
-- [Helm values reference](./Helm-Values-Reference)
-- [Using the API](./Using-The-API)
-- [Datasets](./Datasets)
-- [User roles](./User-Roles)
-- [Task review](./Task-Review)
+**Using the node**
+- [Researcher guide](./Researcher-Guide)
 - [Analytics container development](./Analytics-Container-Development)
-- [Installing ArgoCD](./Installing-ArgoCD)
-
-
-**Outbound mode / Task Controller**
-- [Outbound connection only mode](./Outbound-connection-only-mode)
+- [Datasets](./Datasets)
+- [Using the API](./Using-The-API)
+- [Operations](./Operations)

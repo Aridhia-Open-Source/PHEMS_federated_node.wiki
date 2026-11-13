@@ -1,229 +1,130 @@
 # Architecture Overview
 
-This page explains how the Federated Node (FN) is put together: what each component does, how they talk to each other, which pods land in which namespace, and the design decisions you need to make yourself before going to production.
+This page explains how the Federated Node (FN) 2.x is put together: what each component does, how a task gets from a pull request to a result, which pods land in which namespace, and the decisions you need to make yourself before going to production.
 
 If you just want to install it, start at [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core). Come back here when you need to explain the system to a security reviewer, or when you are deciding where to put the database and how to lock down the network.
 
 
 ## The idea in one paragraph
 
-The FN inverts the usual data sharing model. Instead of copying patient data out to a researcher, the researcher sends their analysis code to you, packaged as a Docker image. The FN runs that image inside your cluster, against your data, in an isolated pod that lives only as long as the task. The only thing that leaves is the result files, and only after they have been produced. Everything else stays behind your firewall.
+The FN inverts the usual data sharing model. Instead of copying patient data out to a researcher, the researcher sends their analysis code to you, packaged as a Docker image, and asks for it with a pull request. The FN runs that image inside your cluster, against your data, in an isolated pod that lives only as long as the task. The only thing that leaves is the result files, and only as a pull request that a person at your institution merges. Everything else stays behind your firewall.
 
 
 ## The components
 
 Everything below is deployed by a single Helm chart. Some parts are subcharts you can turn on or off.
 
-| Component | What it is | What it does |
+| Component | Namespace | What it does |
 |---|---|---|
-| **Backend** | Flask/Python application | The FN API itself. Handles authentication checks, dataset registration, task submission, result retrieval, and audit logging. It is also the thing that creates task pods, so it holds Kubernetes API permissions. |
-| **Keycloak** | Customised Keycloak deployment | Identity and access management. Issues tokens, stores users, and holds the per-dataset permission model. See the Keycloak section below. |
-| **Keycloak realm initialiser** | Small controller run at install time | Waits for Keycloak to come up, loads the FN realm configuration, and creates the first admin user if you configured one. |
-| **PostgreSQL** | Your own instance, or an in-cluster one for development | Two logical databases. One holds FN metadata, the other holds Keycloak's own tables. |
-| **Traefik** | Subchart, optional but recommended | Reverse proxy and ingress. Terminates TLS and routes traffic to the backend and to Keycloak, using Gateway API HTTPRoutes. |
-| **cert-manager** | Subchart, optional | Issues and renews TLS certificates if you are not bringing your own. |
-| **Result cleaner** | CronJob | Deletes completed task pods, their volumes, and their results after `cleanupTime` days. |
-| **Task Controller** | Subchart, only in outbound mode | Watches a GitHub repository for task submissions and calls the FN API from inside the cluster, so the node never needs to accept inbound connections. There is a section on it below. |
+| **nexus-api** | release namespace | The FN API (FastAPI, port 5000). It is the record and the rules: projects, datasets, repositories, tasks and results live in its database, and it decides whether a task may run. It also mints short-lived git tokens for the repositories. |
+| **Dagster** (webserver, daemon, code server) | release namespace | Runs the sensors that poll git, and the jobs that start task pods and deliver results. It asks nexus-api what to do and does it. The Dagster UI has no login. |
+| **Keycloak** | `keycloak` | Logins and the admin role. Reached at `https://<host>/keycloak`. |
+| **PostgreSQL** | release namespace | Only if you let the chart run one (development). In production you bring your own server. |
+| **Traefik** | release namespace | Optional subchart. Reverse proxy and ingress for nexus-api and Keycloak, using Gateway API routes. |
+| **cert-manager** | `fn-certmanager` | Optional subchart. Renews TLS certificates. |
+| **Gitea** | release namespace | Optional (`gitea.enabled`). A git host for development only. |
+| **Task pods** | `tasks` | One per task, created by Dagster. They run the researcher's image. |
+| **Secrets** | `fn-secrets` | Holds project secrets: dataset logins and git tokens. Only nexus-api and Dagster can read it. The release namespace holds none. |
+| **Quarantine** | `fn-quarantine` | Holds the value of a secret that has been switched off. |
 
-A couple of small helper containers do supporting work rather than running as long-lived pods. One prepares the databases and storage directories before the backend starts. Another runs inside each task pod, ahead of the researcher's own container, to pull data out of the registered dataset and drop it on the shared volume.
+Task pods get their own namespace on purpose: it holds nothing but task pods, so the network rules and permissions there can be strict.
+
+
+## How a task runs
+
+1. **Ingest.** A Dagster sensor polls each trigger repository for merged pull requests. nexus-api stores each pull request once, however many projects watch the repository.
+2. **Evaluate.** For each project that watches that repository and branch, a pull request that **adds one `.json` file** under the project's watch directory becomes a task. A pull request that adds no such file is ignored. One that adds several, or whose spec is not valid, is marked `REJECTED` with the reason.
+3. **Launch.** Another sensor picks up each pending task. nexus-api checks that everything the task needs is still allowed, then Dagster starts the pod with the dataset's credentials.
+4. **Run.** The pod runs the image. It writes its output to a folder that is all it can see of the shared results volume.
+5. **Deliver.** When the run succeeds, Dagster zips the output, pushes it with a copy of the spec and a `run.json` to a branch of the results repository, and opens a pull request.
+6. **Review.** Someone at the institution reads the pull request. Merging it records the result as merged.
+
+Every Dagster sensor starts **stopped**, and nothing runs until an admin starts them ([Operations](./Operations#start-the-sensors)). A failed task delivers nothing.
+
+The detailed flow chart is in the repo: [flows.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/architecture/flows.md). The decision records are indexed in the repo's [docs/README.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/docs/README.md).
+
+
+## Global resources and projects
+
+An admin creates the things a node needs once, and then assigns them to projects.
+
+| Global (made once) | What it is |
+|---|---|
+| **Secret** | A credential: a git App key, a Gitea OAuth app, or a dataset's database login. Stored in Kubernetes. The API never returns the values. |
+| **Git provider** | A git host: GitHub or Gitea, with its web and API addresses. |
+| **Trigger repository** | The repository whose merged pull requests become tasks. |
+| **Results repository** | The repository results are pushed to. |
+| **Dataset** | A database the tasks read from and may write results to. |
+
+A **project** is the unit of work. It is assigned one or more datasets and trigger repositories, and one results repository, and each assignment holds what is per project: the directory to watch, the branch, where results go. Two projects can watch the same repository, and each gets its own task for a matching pull request.
+
+Every resource has an **enabled** flag, which an admin of the resource can flip, and an admin-only **revoked** flag that takes effect at once. [Operations](./Operations#switch-things-on-and-off) says what each switch does.
 
 
 ## How the pieces connect
 
-A researcher reaches the node over HTTPS, through Traefik. Traefik routes them either to Keycloak, to log in and collect a token, or to the backend, for everything else.
+A researcher never talks to the FN to start a task: they talk to git. The FN's own calls go out, not in.
 
-The backend sits in the middle and talks to four things. It calls Keycloak to check that a token is valid and that the user is allowed to do what they are asking. It reads and writes its own PostgreSQL database for datasets, tasks, users and audit records. It calls the Kubernetes API to create task pods, secrets and volumes. And it reads finished results off the shared results volume.
+- **Dagster to git.** The sensors and run pods call your git host (`api.github.com` for GitHub) to read merged pull requests and to push and open results.
+- **Dagster to nexus-api.** Every decision goes through nexus-api. Dagster logs in as a system user.
+- **nexus-api to Keycloak.** nexus-api checks logins and tokens against Keycloak.
+- **Task pods to the dataset.** A task pod can reach DNS and the dataset database, and nothing else. It does not talk to nexus-api, Dagster, git or the Kubernetes API.
 
-The task pod itself talks to your research database to collect its input, and writes its output to the shared volume. Nothing else.
+Admins and researchers who use the API reach it over HTTPS through Traefik. The Dagster UI is never exposed: reach it with a port-forward.
 
-A few things worth calling out because they surprise people:
 
-- **The backend writes to Keycloak, it does not just read from it.** Registering a dataset or granting someone access to one creates records in Keycloak. This is why the backend needs Keycloak administrative credentials rather than just a client secret.
-- **The backend talks to Keycloak over plain HTTP inside the cluster**, at `http://keycloak.<keycloak-namespace>.svc.cluster.local`. TLS is terminated at the ingress. If your security policy requires encryption in transit inside the cluster, that is a service mesh job and is not something the chart does for you.
-- **Task pods do not talk to the backend.** They read their inputs from a mounted volume and write results to the same volume. The backend polls pod status. This keeps the analysis container as dumb and as unprivileged as possible.
-- **The task pod never gets a Kubernetes service account with any rights.** The credentials it does get are the database connection string for the dataset it was granted, injected as an environment variable.
+## Task isolation
 
+A task runs an image that you did not write, next to your data. Four limits keep it to what it was given. The design is [ADR 0022](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0022-task-isolation.md).
 
-## What Keycloak is doing here
+| Limit | What it means |
+|---|---|
+| **Storage** | The pod mounts only its own run's folder on the shared volume, not the volume. Delivery skips symbolic links. |
+| **Secrets** | The pod gets one dataset's login in a Secret made for that task, and deleted when it ends. It has no Kubernetes token, and no git credentials. |
+| **Namespace** | All tasks run in the `tasks` namespace, apart from nexus-api, Dagster and Keycloak. |
+| **Network** | A NetworkPolicy denies all traffic in and out of the namespace, except DNS and the dataset databases you list in `taskNetworkPolicy.datasetEgress`. |
 
-Keycloak does more in the FN than the usual "log in and hand out a token". It is the place where all access control decisions are made and stored, and the backend defers to it rather than keeping its own permission tables.
+Two things to know:
 
-### Logging in and identity
+- The network rule only works if your cluster's network plugin enforces NetworkPolicy (Calico, Cilium, or your cloud's add-on). On one that ignores it, the rule does nothing.
+- `datasetEgress` is empty by default. A task whose dataset database is not listed there will time out when it connects. [Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset) shows the value.
 
-All FN users live in a single Keycloak realm created by the chart. A researcher authenticates against Keycloak directly and receives a token, which they then present to the FN API on every call. The FN never sees or stores a user's password. Adding, removing, and disabling users is Keycloak's job.
+None of this limits what a task does with the dataset it was given. What leaves the node is the zip in the results pull request, and a person reads it first.
 
-### Deciding who can do what
 
-Access control works on two levels.
+## Access
 
-The coarse level is roles. There are four, running from a super administrator with full control of the node, through an administrator who manages datasets and tasks, to a standard researcher who can only do what they have been explicitly granted, plus an internal role used for service to service calls. [User roles](./User-Roles) sets out what each one can call.
+Logins are Keycloak users, with the realm roles `Users`, `Administrator`, `Super Administrator` and `System` ([Using the API](./Using-The-API#users)). Creating the global resources, and revoking things, needs an admin role. Researchers do not need a login for the common case: they work in git.
 
-The fine level is per dataset. A researcher may be allowed to run tasks against one dataset but have no visibility of another, and roles alone cannot express that. So each registered dataset is represented inside Keycloak as its own protected object, with a set of actions attached to it such as viewing the dataset, running a task against it, or administering it. Granting someone access creates a rule in Keycloak linking that user to that dataset and those actions.
 
-When a request arrives, the backend asks Keycloak whether this token is permitted this action on this dataset, and acts on the answer. The decision is Keycloak's, not the FN's.
+## Decisions you need to make
 
-The practical consequence is worth remembering: **your access control configuration lives in Keycloak, not in the FN database.** Backing up one and not the other leaves you with a node that knows about its datasets but has lost every user and every permission grant.
+**Where does the database live?** In production, point the chart at your own PostgreSQL server. The FN needs its own databases on it, not your research data. The chart can create them if you give it an admin login, or you can create the roles yourself.
 
-### Acting on a user's behalf
+**Which git host?** GitHub, with a GitHub App you create, or a Gitea you run. Each repository's secret holds app credentials (a GitHub App key, or a Gitea OAuth app), and nexus-api mints a short-lived token from them when Dagster asks. For GitHub the token lasts an hour and covers one repository.
 
-Keycloak is also configured to let the backend obtain a token on behalf of a user, so that work can continue for a researcher when their session is not live. This is deliberate and necessary, but it does mean that whoever holds the Keycloak administrative credentials can effectively act as any user on the node. Treat those credentials as the most sensitive secret in the deployment.
+**Where do results go?** The results repository is where result zips are committed, and the default limit is 10 MiB per zip. The zip is pushed to a branch of that repository before anyone has reviewed it, so decide who can read the repository, and remember that anything merged is in git history for good.
 
-### Where Keycloak keeps its data
+**Who reviews?** The merge button on the results pull request is the control. Decide who at the institution has it.
 
-Keycloak uses the same PostgreSQL server as the FN but its own separate database, created at install time if it does not already exist.
+**What is the network around the node?** Outbound HTTPS to `ghcr.io` (images), to your git host, and to wherever the analytics images live. No inbound access is needed for tasks.
 
+**Shared storage.** Task results and Dagster's artifacts need `ReadWriteMany` storage: Azure Files, AWS EFS, NFS, or a local path on a single node. The choice is made at install time and is awkward to change later, because it means recreating the volumes. The per-run folders are not removed after delivery, so size it for every run you keep. [Deploy: Core](./Deploy-Core#shared-storage) has the details.
 
-## Namespaces and pods
+**Is the database connection encrypted?** Set `db.enforceSSL: true`, with `dagster.postgresql.postgresqlParams.sslmode: require`. It is off by default. Turn it on unless the database is on the same host. Managed services such as Azure require it.
 
-The chart spreads itself over several namespaces on purpose, so you can apply different network and admission policies to each. All names are configurable under `namespaces` in your values file.
+**What do you back up?** nexus-api's database and Keycloak's, which are separate databases on the same server. Restoring only nexus-api's gives you a node that knows its datasets and projects but has lost every login.
 
-### Release namespace (whatever you install into, for example `federated-node`)
+**Which account does a dataset use?** A dedicated, read-only database account scoped to exactly the schema you intend to expose, not an application or admin account. Task pods connect to the research database directly, so if it is outside the cluster that path must be open: databases in the private ranges are allowed by default, and any other needs a `taskNetworkPolicy.datasetEgress` rule ([Datasets](./Datasets)).
 
-| Pod / object | Kind | Notes |
-|---|---|---|
-| `backend` | Deployment | The FN API. Three init containers run first: create the FN database if missing, run Alembic migrations, and create the results directory on the shared volume. |
-| `db` | Deployment | Only present if `create_db_deployment: true`. Development convenience, not for production. |
-| `result-cleaner` | CronJob | Removes expired tasks and results. |
-| `backend-configmap`, `backend-secrets` | ConfigMap, Secret | Backend configuration and credentials. |
-| Results PersistentVolume and Claim | PV / PVC | The shared results storage. |
-| Dataset credential secrets | Secret | One per registered dataset, holding the username and password for that research database. Copied into the tasks namespace as well. |
+**Who can reach the node?** In production, one public or VPN-reachable HTTPS endpoint fronted by Traefik. nexus-api and the Keycloak login are both behind it. Outbound, the cluster needs `ghcr.io`, your git host and your analytics image registries. If it has no internet egress, mirror those images into an internal registry. The results pull request is a deliberate data egress path, and a person reviews it.
 
-### `keycloak` namespace
+**How are secrets protected?** The Keycloak admin password is in the `kc-secrets` secret in the `keycloak` namespace, and anyone holding it can act as any user. Store it somewhere sensible, and rotate it (`keycloak.credentialGeneration`, or `keycloak.credentialRotation.enabled`). Kubernetes secrets are base64 encoded, not encrypted, unless you have enabled encryption at rest on etcd or use an external secrets provider. Check which is true for your cluster.
 
-| Pod / object | Kind | Notes |
-|---|---|---|
-| `keycloak` | StatefulSet | Keycloak itself, listening on port 8080 inside the cluster. Defaults to 2 replicas. |
-| `keycloak-realm-init` | Deployment | The realm initialiser. It stays running but is idle after setup. |
-| `keycloak-config`, `kc-secrets` | ConfigMap, Secret | Keycloak configuration and the admin password. |
-| Copied database secret | Secret | The chart copies your database secret here at install time, since Keycloak needs it too. |
+**How will you upgrade?** nexus-api applies its database migrations itself, in an init container, on every deploy. A Helm rollback does not roll the schema back, so take a database snapshot before upgrading. You install the Gateway API and Traefik CRDs, so you also upgrade them ([Prerequisites](./Prerequisites#install-the-gateway-api-and-traefik-crds)).
 
-### `tasks` namespace
 
-This namespace holds nothing at rest. It is where analysis pods are created, run, and deleted.
+## Where next
 
-| Pod / object | Kind | Notes |
-|---|---|---|
-| Task pods | Pod | One per submitted task. Named after the task. Has an init container that fetches data from the registered dataset, then the researcher's own container. |
-| Result fetch jobs | Job | Created on demand when someone calls `/results`. Zips the task's output folder so the backend can read it. |
-| Per-task PVCs | PVC | Scratch space for the task, deleted by the cleaner. |
-| Dataset credential secrets | Secret | Copies of the dataset secrets, so task pods can mount them. |
-
-### `fn-controller` namespace
-
-Only created when `outboundMode: true`.
-
-| Pod / object | Kind | Notes |
-|---|---|---|
-| `analytics-operator` | Deployment | The Task Controller. A single replica, deliberately, since it is a stateful watcher of a git repository. Two init containers run first: one prepares its working directory, the other creates its own service user in Keycloak. |
-| `analytics` custom resource | CRD | Installed by the subchart. Each submitted task becomes one of these objects. |
-| Controller PersistentVolume and Claim | PV / PVC | Its git working area. This is separate storage from the results volume and needs sizing in its own right. |
-| `controller-config` | ConfigMap | Where the backend and Keycloak live inside the cluster, plus storage and task settings. |
-| `controller-delivery-config` | ConfigMap | The delivery destinations that results are pushed back to. |
-| `controller-user-creds` | Secret | The controller's own Keycloak service account credentials, generated at install time. |
-
-### `fn-certmanager` namespace
-
-Only created when the cert-manager subchart is enabled. Holds cert-manager and its issuers.
-
-## The lifecycle of a task
-
-Putting it together, here is what happens when a researcher submits a task.
-
-1. The researcher gets a token from Keycloak using their username and password, or uses a long lived token issued earlier.
-2. They `POST /tasks` with the image name, the dataset, and any input query.
-3. The backend validates the token against Keycloak and asks it whether that user is allowed to run tasks against that dataset.
-4. If image allow-listing is enabled, the backend checks the requested image exists in one of the registered container registries. It authenticates to the registry using stored credentials and checks the tag or digest.
-5. The backend creates a PVC and a pod in the tasks namespace.
-6. The backend records the task in its database and writes an audit entry.
-7. When the researcher calls `/results`, the backend creates a job that mounts both the task volume and the shared results volume, zips the output, and the backend streams the archive back.
-8. After `cleanupTime` days, the cleaner CronJob deletes the pod, the volume, and the stored results.
-
-If task review is enabled (see [Task review](./Task-Review)), step 7 requires a human approval first.
-
-
-## The Task Controller and outbound mode
-
-Everything above assumes researchers can reach your node over HTTPS. Many hospitals cannot allow that. Outbound mode, enabled with `outboundMode: true`, removes the inbound path entirely: the node opens connections out, and nothing needs to be exposed to the internet.
-
-### How it changes the flow
-
-In outbound mode the researcher never calls your API. Instead they open a pull request against a GitHub repository that the network operator has set up. The Task Controller, running inside your cluster, watches that repository. When it sees a submission it clones the repository into its own working area, turns the submission into a Kubernetes custom resource, and then calls the FN API from inside the cluster on the researcher's behalf. From the backend's point of view nothing is unusual: it receives an ordinary task request over the cluster network and creates a task pod exactly as it always would.
-
-When the task finishes, the controller collects the results and pushes them back to the destination configured for it, normally the same GitHub repository. The researcher picks them up there.
-
-So the submission path and the results path both run outbound, over HTTPS, to a single endpoint you control.
-
-### What it adds to the deployment
-
-- **A custom resource type.** The subchart installs an `analytics` CRD. Every task submission becomes one of these objects, holding the image to run, the dataset requested, the submitting user, the source repository, and any inputs, outputs and environment variables. This is useful operationally: you can list them with `kubectl` to see what has been submitted, independently of the FN's own database.
-- **Its own persistent storage.** The controller keeps a git working area on a volume, separate from the results volume. Configure it under `fn-task-controller.storage`.
-- **Its own Keycloak service user.** An init container creates a user in Keycloak for the controller, with a password generated at install time. This is the identity the controller uses when it calls the FN API, and it is why the controller counts as a service to service caller rather than as a person.
-- **GitHub as an identity provider in Keycloak.** If you configure `fn-task-controller.idp.github`, a post-install job registers GitHub as an identity provider in the FN realm. This is what lets the node tie a pull request to a real FN user, so the normal per-dataset permission checks still apply to a task that arrived via git. If you set `controller.skipUserAuth`, that mapping is skipped and submissions are not attributed to a user at all, which is only appropriate for a closed test setup.
-- **Broader cluster permissions.** The controller's service account is bound to its own role over the custom resources, and, when it runs as part of the FN chart, to the backend's role as well. Treat it as being as privileged as the backend.
-
-### What it means for your network and security review
-
-- **Nothing inbound.** You do not need a public endpoint, a load balancer, or a certificate for the API. This is usually the entire reason for choosing outbound mode.
-- **Outbound to GitHub becomes a required path.** The controller polls GitHub continuously and pushes results back there. If you run an egress allowlist, GitHub has to be on it, and you should scope it as tightly as your proxy allows. This is a real data egress route and should be reviewed as one, not treated as ordinary internet access.
-- **The GitHub repository becomes part of your access control.** Whoever can open a pull request against that repository can put a task in front of your node. The FN still applies its own dataset permission checks on top, so a submission from someone with no grant on a dataset will be rejected, but the repository permissions are now the outer gate. Confirm who administers it and who can merge.
-- **Results land somewhere you do not control.** Once the controller pushes results back to GitHub, they are outside your firewall. If that matters, enable [task review](./Task-Review) so a person approves the output before it leaves.
-- **Keycloak still matters just as much.** Outbound mode does not remove Keycloak or bypass it. It just changes who calls the API.
-
-Setup is documented in [Outbound connection only mode](./Outbound-connection-only-mode).
-
-
-## Storage
-
-The FN needs a ReadWriteMany volume shared between the backend and the result jobs. The supported backends are Azure Files, AWS EFS, GCS, NFS, and a local host path for single node development. This choice is made at install time via `storage` in your values file and is awkward to change later, since it involves recreating PVs.
-
-Size it for concurrent task output, not total data volume, since results are deleted after `cleanupTime` days.
-
-
-## Open points to consider
-
-These are the decisions the chart does not make for you. Work through them before a production deployment.
-
-### Databases
-
-- **Where does the FN's PostgreSQL live?** The chart can deploy one in-cluster with `create_db_deployment: true`, but this is meant for development and has no backup story. For production, use a managed instance or a properly administered one on your own infrastructure.
-- **Is the connection encrypted?** Set `db.enforceSSL: true` to make the FN connect with `sslmode=require`. It is off by default. Turn it on unless the database is on the same host.
-- **Back up Keycloak's database as well as the FN's.** They are separate databases on the same server. Restoring only `fndb` gives you a node that knows about its datasets but has lost every user and every permission grant.
-- **Your research databases are entirely your problem.** The FN stores a hostname, port, schema, and a credential secret per dataset. It supports PostgreSQL, MSSQL, MySQL, MariaDB and Oracle. Decide what account the FN connects with. It should be a dedicated, read-only account scoped to exactly the schema you intend to expose, not an application or admin account.
-- **Where does the research database sit relative to the cluster?** Task pods connect to it directly. If it is outside the cluster, that path needs to be open, and that has firewall implications covered below.
-
-### Network and firewall
-
-- **Inbound.** In the standard mode, researchers reach the FN over HTTPS, which means one public or VPN-reachable endpoint fronted by Traefik. Both the API and the Keycloak login endpoint need to be reachable, since the researcher authenticates directly against Keycloak. If you cannot accept inbound connections at all, use [outbound connection only mode](./Outbound-connection-only-mode), where nothing needs to be exposed.
-- **Outbound: container images.** The cluster must be able to pull the FN's own images from their public registry, and it must be able to pull whatever analysis image a task requests. If your cluster has no internet egress, you need to mirror both into an internal registry. The backend also makes outbound HTTPS calls to registry APIs to check that an image exists before creating a pod.
-- **Outbound: results delivery.** If you enable the delivery API or the Task Controller, the cluster makes outbound calls to GitHub or another endpoint you configure. That is a deliberate data egress path and should be reviewed as one. See the Task Controller section above for what outbound mode changes.
-- **Network policies are not shipped with the chart.** There are no NetworkPolicy objects in the templates. If you want to stop a task pod from reaching the internet, or from reaching anything other than the one database it was granted, you have to write those policies yourself.
-- **Segmentation between namespaces.** The tasks namespace is where untrusted code runs. Treat it accordingly, and consider whether it should be allowed to reach the release namespace or the Keycloak namespace at all. It does not need to.
-
-### Trust in analysis containers
-
-The FN runs container images supplied by researchers. Nothing in the platform inspects what that code does. The controls available to you are:
-
-- `federatedNode.enable_image_whitelist`, which restricts task images to registries you have registered with the node.
-- [Task review](./Task-Review), which puts a human approval step between task completion and results leaving the node.
-- Network policy, as above.
-
-Decide which of these you need. A node that will accept tasks from an open federation needs all three. A node used by a known internal team may not.
-
-### Secrets and credentials
-
-- Use pre-created Kubernetes secrets referenced from your values file rather than embedding credentials in the values file. The chart supports this throughout.
-- The Keycloak admin password is the crown jewel, because anyone holding it can obtain a token as any user on the node. If you do not set `firstUserSecret`, it is auto-generated and stored in the `kc-secrets` secret. Rotate it and store it somewhere sensible.
-- Kubernetes secrets are base64 encoded, not encrypted, unless you have enabled encryption at rest on etcd or are using an external secrets provider. Check which is true for your cluster.
-
-### Upgrades
-
-- Database migrations run automatically as a backend init container on every deploy. This means a rollback of the Helm release does not roll back the schema. Take a database snapshot before upgrading across a minor version.
-- The Gateway API and Traefik CRDs are installed by you, not by the chart, so they are also upgraded by you. See [Prerequisites](./Prerequisites).
-
-
-## Where to go next
-
-- [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core) to install
-- [Helm values reference](./Helm-Values-Reference) for every configurable field
-- [User roles](./User-Roles) for the permission model from a user's point of view
-- [Analytics container development](./Analytics-Container-Development) for what a task container has to look like
+- [Prerequisites](./Prerequisites) and [Deploy: Core](./Deploy-Core) to install it.
+- [Analytics container development](./Analytics-Container-Development) for what the pods are given.
