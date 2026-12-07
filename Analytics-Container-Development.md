@@ -1,27 +1,25 @@
 # Analytics Container Development
 
-This guide covers everything you need to build a Docker container that runs as a task inside the Federated Node 2.x.
+This guide covers everything you need to build a Docker container that runs as a task inside the Federated Node.
 
-Your container receives database connection details, schema names, and any custom parameters as environment variables. It writes results to a folder it is given, and exits. That's the entire contract. This page is written from what the node does when it starts a task, so it also tells you what the container is *not* allowed to do.
-
-How a researcher asks for your container to run is in the [Researcher guide](./Researcher-Guide).
+Your container receives database connection details, schema names, and any custom parameters as environment variables. It writes results to a known path on a mounted volume. That's the entire contract.
 
 
 ## Quick start
 
-The base images have the ODBC drivers pre-installed for the database engines the node supports:
+Use the provided base images - they have the correct ODBC drivers pre-installed for all supported database engines:
 
 | Image | Language |
 |---|---|
-| `ghcr.io/aridhia-open-source/python-base` | Python |
-| `ghcr.io/aridhia-open-source/r-base` | R |
+| `ghcr.io/aridhia-open-source/python-base:0.0.1` | Python |
+| `ghcr.io/aridhia-open-source/r-base:0.0.1` | R |
 
-Source and current tags: [Federated-Node-Task-Base-Images](https://github.com/Aridhia-Open-Source/Federated-Node-Task-Base-Images)
+Source: [Federated-Node-Task-Base-Images](https://github.com/Aridhia-Open-Source/Federated-Node-Task-Base-Images)
 
 Example `Dockerfile`:
 
 ```dockerfile
-FROM ghcr.io/aridhia-open-source/python-base:<tag>
+FROM ghcr.io/aridhia-open-source/python-base:0.0.1
 
 COPY requirements.txt /app/
 RUN pip install -r /app/requirements.txt
@@ -31,58 +29,105 @@ COPY analysis.py /app/
 CMD ["python", "/app/analysis.py"]
 ```
 
-Install every dependency when you build the image. The running container has no internet access.
 
+## Environment variables
 
-## What your container is given
+The FN injects these environment variables into your container at runtime. You do not need to handle authentication or connection setup from scratch - use `CONNECTION_STRING` directly with your ODBC driver, or build a connection from the individual `DB_*` variables.
 
-| Variable | Set when | Description |
-|---|---|---|
-| `ARTIFACT_PATH` | always | The folder to write your results to. Exists and is writable. |
-| `CONNECTION_STRING` | the task has a dataset | A complete ODBC connection string for the dataset's database. |
-| `DB_USERNAME`, `DB_PASSWORD` | the task has a dataset | The database login. The connection string already contains them. |
-| `CDM_SCHEMA` | the dataset has a read schema | The schema your queries should read from. |
-| `WRITE_SCHEMA` | the dataset has a write schema | The schema to write results back to the database, if your analysis does. |
-| `CONFIG_PATH` | the spec has a `config` | The path of a read-only JSON file holding the spec's `config`: `/etc/task/config.json`. |
-| your own | the spec has an `env` | Each `spec.env` entry, with its name upper-cased. |
+### Database connection
 
-A task without a dataset gets none of the database variables. Names starting `DAGSTER_` are Dagster's own: ignore them.
+| Variable | Description |
+|---|---|
+| `CONNECTION_STRING` | Pre-built ODBC connection string for the dataset's database engine. Use this with `pyodbc` or equivalent. See format details below. |
+| `DB_HOST` | Database hostname |
+| `DB_PORT` | Database port |
+| `DB_NAME` | Database name |
+| `DB_USER` | Database username |
+| `DB_PSW` | Database password |
+| `DB_SCHEMA` | Read schema (same as `CDM_SCHEMA`) |
+| `DB_ARGS` | Any extra connection arguments configured on the dataset |
 
-**Your own variables arrive as text.** The node converts each `spec.env` value to a string, so a JSON `true` arrives as `True` and `null` as `None`. Ask researchers to send strings and parse them yourself. You cannot set the names in the table above from `spec.env`, so a researcher cannot override them.
+### Schema
 
-The host, port and database name are only in the connection string.
+| Variable | Description |
+|---|---|
+| `CDM_SCHEMA` | The read schema - the schema your queries should read from |
+| `WRITE_SCHEMA` | The write schema - if your analysis writes results back to the database, use this schema |
+| `ORACLE_SID` | The database name, provided separately for Oracle connections |
+
+### File datasets (DuckDB / SQLite)
+
+| Variable | Description |
+|---|---|
+| `DATASET_TYPE` | `duckdb` or `sqlite` |
+| `DATASET_PATH` | Full path to the read-only database file, e.g. `/mnt/dataset/clinic.duckdb` |
+
+### Paths
+
+| Variable | Description |
+|---|---|
+| `INPUT_PATH` | Full path to the input file, if `inputs` was specified in the task definition and a pre-fetch was performed. Format: `<mount>/<filename>`. |
+
+### Custom parameters
+
+Any key/value pairs passed in `executors[0].env` in the task submission body are injected as environment variables verbatim:
+
+```json
+"executors": [
+  {
+    "image": "ghcr.io/your-org/your-analysis:1.0",
+    "env": {
+      "COHORT": "paediatric",
+      "MIN_AGE": "0",
+      "MAX_AGE": "18"
+    }
+  }
+]
+```
+
+These become `$COHORT`, `$MIN_AGE`, `$MAX_AGE` in your container.
 
 
 ## CONNECTION_STRING format
 
-The string is an ODBC connection string. Its format depends on the dataset's type:
+The `CONNECTION_STRING` variable is an ODBC connection string. The exact format depends on the database engine configured on the dataset:
 
-**PostgreSQL** (`postgres`):
+**PostgreSQL:**
 ```
 driver={PostgreSQL ANSI};Uid=<user>;Pwd=<password>;Server=<host>,<port>;Database=<name>;
 ```
 
-**Microsoft SQL Server** (`mssql`):
+**Microsoft SQL Server:**
 ```
 driver={ODBC Driver 18 for SQL Server};Uid=<user>;Pwd=<password>;Server=<host>,<port>;Database=<name>;
 ```
 
-**MySQL** (`mysql`):
+**MySQL:**
 ```
 driver={MySQL ODBC 9.3 ANSI Driver};Uid=<user>;Pwd=<password>;Server=<host>,<port>;Database=<name>;
 ```
 
-**MariaDB** (`mariadb`):
+**MariaDB:**
 ```
 driver={MariaDB ODBC 3.2 Driver};Uid=<user>;Pwd=<password>;Server=<host>,<port>;Database=<name>;
 ```
 
-**Oracle** (`oracle`):
+**Oracle:**
 ```
 driver={Oracle ODBC Driver};Uid=<user>;PSW=<password>;DBQ=<host>:<port>/<name>;
 ```
 
-The `extra_connection_args` field of a dataset is not added to the string. If your analysis needs extra connection options, add them yourself.
+**DuckDB** (file dataset):
+```
+driver={DuckDB Driver};Database=/mnt/dataset/<path>;access_mode=read_only;
+```
+
+**SQLite** (file dataset):
+```
+driver={SQLite3};Database=file:/mnt/dataset/<path>?mode=ro&immutable=1;
+```
+
+For file datasets the file is also mounted read-only at `DATASET_PATH` (with `DATASET_TYPE` set to `duckdb` or `sqlite`), so you can open it with the native library instead of ODBC. `DB_USER`, `DB_PSW`, `WRITE_SCHEMA` and `ORACLE_SID` are not set. See [Datasets](./Datasets#file-datasets-duckdb-and-sqlite).
 
 Using it with `pyodbc`:
 
@@ -92,92 +137,136 @@ import pyodbc
 
 conn = pyodbc.connect(os.environ["CONNECTION_STRING"])
 cursor = conn.cursor()
-cursor.execute(f"SELECT * FROM {os.environ['CDM_SCHEMA']}.person LIMIT 10")
+cursor.execute(f"SELECT * FROM {os.environ['CDM_SCHEMA']}.patients LIMIT 10")
 rows = cursor.fetchall()
 ```
 
 
 ## Writing results
 
-Write every output file under `ARTIFACT_PATH`. When the task succeeds, the node zips that folder as `results.zip` and pushes it to the project's results repository as a pull request, together with the researcher's spec and a `run.json`. See [Researcher guide](./Researcher-Guide#4-get-your-results) for the layout.
+Write all output files to `/mnt/data` (the default `task_pod_results_path`). The FN zips the contents of this directory and returns it to the researcher.
 
 ```python
-import json
 import os
 
-out = os.environ["ARTIFACT_PATH"]
-with open(os.path.join(out, "summary.json"), "w") as f:
-    json.dump({"patients": 1234, "mean_age": 7.4}, f)
+output_dir = "/mnt/data"
+os.makedirs(output_dir, exist_ok=True)
+
+results_df.to_csv(f"{output_dir}/results.csv", index=False)
+fig.savefig(f"{output_dir}/plot.png")
 ```
 
-- The zip can be at most **10 MiB** by default. Over that, the delivery fails, so write summaries, not extracts.
-- **Symbolic links** in the folder are skipped.
-- A person reads the results pull request before it is merged, so name files so that a reviewer can tell what they are.
-- Anything your container prints to stdout or stderr shows in the Dagster run's logs, which the node admin can read. It is not part of the results. If you want a log with the results, write it to a file in `ARTIFACT_PATH`.
+If the task was submitted with a custom `outputs` mapping, your container will have named subfolders mounted at the paths you specified. For example, with:
 
-If your analysis writes results back into the database, it goes to `WRITE_SCHEMA`, which must already exist with write rights for the dataset's user.
+```json
+"outputs": {
+  "figures": "/app/output/figures",
+  "tables": "/app/output/tables"
+}
+```
 
+Write to `/app/output/figures` and `/app/output/tables` - those paths are backed by the FN's persistent volume and will be included in the results archive.
 
-## Exit status
-
-Exit **0** when the analysis succeeded. Any other exit status marks the task `FAILED`, and **nothing is delivered**: the results folder of a failed task is not pushed. The container's own logs are the place to say why.
-
-
-## What the pod is and is not allowed to do
-
-The pod runs next to your data and runs an image the node's operators did not write, so it is locked down:
-
-| Area | What it means for your container |
-|---|---|
-| **User** | Runs non-root as uid and gid 1001 by default, whatever the image's `USER` says. No privilege escalation, all Linux capabilities dropped. Do not write anywhere but `ARTIFACT_PATH` and temporary folders. |
-| **Storage** | Only its own run's folder is mounted. It cannot see other runs' results. |
-| **Network** | DNS and the dataset database only. No internet, no other services, no node API, no git. |
-| **Kubernetes** | No service account token and no access to the Kubernetes API or any other secret. |
-| **Time** | A pod is stopped after a deadline (6 hours by default). It then gets 300 seconds to exit, so flush your files when you receive the termination signal. |
-| **CPU and memory** | The node's defaults, or what the spec's `compute` asks for, up to the node's maximum. |
-| **Image** | Pulled on every run, so a re-pushed tag is picked up. The spec has no field for registry credentials: use an image the cluster can pull as it is, and ask your admin if you need a private one. |
-
-The design is [ADR 0022](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/decisions/0022-task-isolation.md). The dataset database is only reachable if the operator has listed it in the chart's `taskNetworkPolicy.datasetEgress`: if your container hangs on connecting, start there ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
+If no `outputs` are specified in the task submission, a default `results` folder is created at the `task_pod_results_path` (`/mnt/data` by default) and anything written there is collected.
 
 
-## Container requirements
+## Pre-fetched input data (db_query)
 
-The pod runs your container as a non-root user (uid and gid 1001 by default) with all Linux capabilities dropped. Your image must work like that:
+If the task is submitted with a `db_query` field, the FN runs a pre-fetch step before your container starts. A separate init container executes the SQL query against the dataset database and writes the results as a CSV file to the input mount path. Your container then receives the CSV rather than connecting to the database directly.
 
-- Do not require `root` for the entrypoint or at runtime.
-- The pod runs as the node's configured user whatever the image's `USER` says, so a `USER root` line in the Dockerfile does not give you root.
-- Avoid anything that needs elevated privileges, such as installing packages when the container starts. Install everything when you build the image.
-- Write only to `ARTIFACT_PATH` and temporary folders.
+This is useful for analytics images that don't have database drivers installed, or where you want to separate the data extraction step from the analysis.
 
-The base images already comply.
+The pre-fetched CSV is available at `$INPUT_PATH` (full path including filename). Example:
+
+```python
+import os
+import pandas as pd
+
+df = pd.read_csv(os.environ["INPUT_PATH"])
+```
+
+The `db_query` task submission field:
+
+```json
+"db_query": {
+  "query": "SELECT patient_id, age, diagnosis FROM public.patients WHERE age < 18",
+  "dialect": "postgres"
+}
+```
+
+`dialect` should match the source database engine (`postgres`, `mssql`, `mysql`, `oracle`, `mariadb`). `db_query` is not available for DuckDB/SQLite file datasets - the task reads the file directly. The pre-fetch connector translates the query if the source and target dialects differ.
 
 
 ## Resource limits
 
-A task gets the node's default CPU and memory unless its spec asks for something else under `spec.compute`: `requests` and `limits`, each with an optional `cpu` and `memory`.
+By default the FN does not enforce resource limits on task pods. You can request specific CPU and memory in the task submission:
 
 ```json
-"compute": {
-  "requests": {"cpu": "500m", "memory": "1Gi"},
-  "limits": {"cpu": "2", "memory": "4Gi"}
+"resources": {
+  "requests": {
+    "cpu": "500m",
+    "memory": "512Mi"
+  },
+  "limits": {
+    "cpu": "2",
+    "memory": "4Gi"
+  }
 }
 ```
 
-CPU accepts millicores (`500m`, `1`, `0.5`). Memory accepts Kubernetes units (`128Mi`, `2Gi`, `512M`). A limit cannot be lower than its request, and nothing can be over the node's maximum, or the pull request is rejected. The chart's defaults are requests of 500m and 1Gi, limits of 2 CPU and 4Gi, and a maximum of 4 CPU and 16Gi (`taskCompute` in the chart values). Your admin can tell you what your node uses. A container that goes over its memory limit is killed and the task fails.
+CPU values accept millicores (`500m`, `1`, `0.5`). Memory values accept Kubernetes units (`128Mi`, `2Gi`, `512M`). Limits must be greater than or equal to requests.
+
+
+## Container requirements
+
+The FN's pod security context runs all containers as non-root (`runAsNonRoot: true`, UID 1000) with all Linux capabilities dropped. Your container image must be compatible with this:
+
+- Do not require `root` for your entrypoint or runtime
+- Do not use `USER root` as the final `USER` instruction in your Dockerfile
+- Avoid operations that require elevated privileges at runtime
+
+The base images provided already comply with this.
+
+
+## Registering your image
+
+Before the FN will run your container, you need to:
+
+1. Push the image to a container registry
+2. Register that registry with the FN (see [Using the API](./using-the-api))
+3. If `federatedNode.enable_image_whitelist: true` is set, also add the specific image to the FN allowlist
+
+```sh
+# Register the registry
+curl --location "$FN_HOST/registries/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "url": "ghcr.io/your-org",
+        "username": "your-github-username",
+        "password": "your-github-PAT"
+    }'
+
+# Allowlist the image (only needed if enable_image_whitelist: true)
+curl --location "$FN_HOST/containers" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "your-analysis",
+        "registry": "ghcr.io/your-org",
+        "tag": "1.0"
+    }'
+```
 
 
 ## Minimal working example
 
-A complete Python analysis that reads from the database and writes a summary.
-
-`analysis.py`:
+A complete Python analysis container that reads from the database and writes results:
 
 ```python
-import json
 import os
-
-import pandas as pd
 import pyodbc
+import pandas as pd
 
 conn = pyodbc.connect(os.environ["CONNECTION_STRING"])
 
@@ -185,7 +274,7 @@ schema = os.environ["CDM_SCHEMA"]
 cohort = os.environ.get("COHORT", "all")
 
 query = f"""
-    SELECT age, diagnosis, COUNT(*) AS count
+    SELECT age, diagnosis, COUNT(*) as count
     FROM {schema}.patients
     WHERE cohort = ?
     GROUP BY age, diagnosis
@@ -193,18 +282,17 @@ query = f"""
 
 df = pd.read_sql(query, conn, params=[cohort])
 
-out = os.environ["ARTIFACT_PATH"]
-df.to_csv(os.path.join(out, "summary.csv"), index=False)
-with open(os.path.join(out, "run-notes.json"), "w") as f:
-    json.dump({"cohort": cohort, "rows": len(df)}, f)
+output_dir = "/mnt/data"
+os.makedirs(output_dir, exist_ok=True)
+df.to_csv(f"{output_dir}/summary.csv", index=False)
 
-print(f"Done. {len(df)} rows written to {out}/summary.csv")
+print(f"Done. {len(df)} rows written to {output_dir}/summary.csv")
 ```
 
-`Dockerfile`:
+With `Dockerfile`:
 
 ```dockerfile
-FROM ghcr.io/aridhia-open-source/python-base:<tag>
+FROM ghcr.io/aridhia-open-source/python-base:0.0.1
 
 RUN pip install pandas
 
@@ -213,22 +301,25 @@ COPY analysis.py /app/
 CMD ["python", "/app/analysis.py"]
 ```
 
-The task spec the researcher commits to the trigger repository:
+And the task submission:
 
-```json
-{
-  "spec": {
-    "image": "ghcr.io/your-org/cohort-summary:1.0",
-    "dataset": "my-dataset",
-    "env": {"COHORT": "paediatric"}
-  }
-}
+```sh
+curl --location "$FN_HOST/tasks/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "cohort-summary",
+        "executors": [
+            {
+                "image": "ghcr.io/your-org/cohort-summary:1.0",
+                "env": {
+                    "COHORT": "paediatric"
+                }
+            }
+        ],
+        "tags": {
+            "dataset_id": 1
+        },
+        "description": "Age and diagnosis summary for paediatric cohort"
+    }'
 ```
-
-`pandas` may warn that it prefers SQLAlchemy over a raw `pyodbc` connection. The query still runs.
-
-
-## Testing your image
-
-- **On your machine**, run the image with the variables above set by hand against a test database, and a folder as `ARTIFACT_PATH`.
-- **For a real task**, ask your admin for a project, and follow the [Researcher guide](./Researcher-Guide).

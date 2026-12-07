@@ -1,6 +1,6 @@
 # Post-Deploy Testing
 
-Use this guide to verify your Federated Node 2.x is healthy before you set up a project and hand it over to users. It checks the install only.
+Use this guide to verify your Federated Node is healthy and fully functional before handing it over to users or setting up the Task Controller.
 
 
 ## 1. Check pod status
@@ -8,32 +8,39 @@ Use this guide to verify your Federated Node 2.x is healthy before you set up a 
 ```sh
 kubectl get pods -n federated-node
 kubectl get pods -n keycloak
-kubectl get jobs -A
+kubectl get pods -n tasks
 ```
 
-Every pod should reach `Running`, and the `*-db-init` and `keycloak-realm-init` jobs should show `Completed`. The first start takes a few minutes while Keycloak and the databases initialise.
+All pods should reach `Running` status. Keycloak can take 1–2 minutes on first boot.
 
 If anything is stuck, check its logs:
 
 ```sh
-kubectl describe pod <pod> -n federated-node
-kubectl logs <pod> -n federated-node
+kubectl logs -n federated-node deployment/backend
+kubectl logs -n keycloak statefulset/keycloak
 ```
 
 
 ## 2. Set your hostname
 
-All examples in this guide use `$FN_HOST`.
+Set the FN hostname in an environment variable. All examples in this guide use `$FN_HOST`.
 
 **If accessing via a public hostname:**
 ```sh
 export FN_HOST=https://fn.your-institution.example.com
 ```
 
-**If port-forwarding to nexus-api directly (no Traefik):**
+**If port-forwarding to the backend directly (no Traefik):**
 ```sh
-kubectl port-forward -n federated-node service/nexus-api 5000:5000
+kubectl port-forward -n federated-node service/backend 5000
 export FN_HOST=http://localhost:5000
+```
+
+**If port-forwarding through Traefik:**
+```sh
+# Note: the service name includes your helm release name (federatednode)
+kubectl port-forward -n federated-node service/federatednode-traefik 443:443
+export FN_HOST=https://localhost
 ```
 
 
@@ -43,89 +50,168 @@ export FN_HOST=http://localhost:5000
 curl "$FN_HOST/health_check"
 ```
 
-It returns `"status": "ok"` when nexus-api can reach Keycloak, and a 502 otherwise. If it stays at 502, give Keycloak a minute and retry, then check the Keycloak pod's logs.
+Expected response:
+
+```json
+{
+    "status": "ok",
+    "keycloak": true
+}
+```
+
+If `keycloak` is `false`, Keycloak hasn't finished starting. Wait 30 seconds and retry. If it stays `false`, check Keycloak logs.
 
 
 ## 4. Login
 
-Log in as the first user, with the email from `firstUserSecret.email` and the password in the secret you created for it. `/login` takes form fields, not JSON, and returns a bearer token:
+If you configured `firstUserSecret`, use that email and password. Otherwise retrieve the auto-generated password:
 
 ```sh
-PASSWORD=$(kubectl get secret -n federated-node fn-first-user -o jsonpath='{.data.password}' | base64 -d)
-
-TOKEN=$(curl --silent "$FN_HOST/login" \
-    -F "username=admin@your-institution.example.com" \
-    -F "password=$PASSWORD" | jq -r '.token')
+PASSWORD=$(kubectl get secret -n federated-node kc-secrets -o json \
+  | jq -r '.data.KEYCLOAK_ADMIN_PASSWORD' | base64 -d)
 ```
 
-The token lasts 8 hours (`POST /refresh_token` renews it). The Keycloak admin password, if you need it, is in the `kc-secrets` secret in the `keycloak` namespace.
-
-Then check the node as a whole:
+Log in and save the token:
 
 ```sh
-curl -sS "$FN_HOST/global/healthcheck" -H "Authorization: Bearer $TOKEN" | jq
+TOKEN=$(curl --silent --location "$FN_HOST/login" \
+    --header "Content-Type: application/x-www-form-urlencoded" \
+    --data-urlencode "username=admin@your-institution.example.com" \
+    --data-urlencode "password=$PASSWORD" | jq -r '.token')
+
+echo $TOKEN
 ```
 
-A failing check shows in the body with a status of 200, never a 500, and never contains a secret value. On a new node with nothing registered yet, it has little to check.
+You should see a JWT string. If you get an error, confirm Keycloak is healthy (step 3) and that the username/password are correct.
+
+All subsequent API calls pass this token as `Authorization: Bearer $TOKEN`. Tokens are valid for 30 days by default.
 
 
-## 5. Check Dagster
+## 5. Create a test dataset
 
-The Dagster UI has no login and no route, so reach it with a port-forward. It listens on port 80, so `3000:3000` fails:
+A dataset registration tells the FN where your research database lives. The FN stores the connection details - it never copies or centralises the data.
 
 ```sh
-kubectl port-forward -n federated-node svc/federatednode-dagster-webserver 3000:80
+curl --silent --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "test-dataset",
+        "host": "your-database-host.example.com",
+        "port": 5432,
+        "username": "db-user",
+        "password": "db-password",
+        "type": "postgres",
+        "schema": "public"
+    }' | jq .
 ```
 
-Open http://localhost:3000 and check that the code location loads with no error. Under **Automation** you should see twelve sensors, all stopped. That is how a new node starts.
+The `type` field sets the database engine. Options: `postgres`, `mssql`, `mysql`, `oracle`, `mariadb`, and from v1.21.0 `duckdb` and `sqlite`. Defaults to `postgres` if omitted. See [Datasets](./Datasets) for examples of each.
 
+Expected response:
 
-## 6. Register a test dataset
+```json
+{ "dataset_id": 1, "url": "https://<host>/datasets/test-dataset" }
+```
 
-A dataset registration tells the node where a research database lives. The node stores the connection details and never copies the data. This step proves the node can reach a database from inside the cluster. Use a database you have, with a login that can read it. The full list of fields and types is in [Datasets](./Datasets).
-
-Store the login as a secret (the keys are `USERNAME` and `PASSWORD`), then register the dataset:
+Confirm it was saved:
 
 ```sh
-AUTH=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json")
-
-curl -sS -X POST "$FN_HOST/global/secrets" "${AUTH[@]}" -d '{
-  "label": "test-dataset-creds",
-  "provider": "K8S",
-  "values": {"USERNAME": "db-user", "PASSWORD": "db-password"}
-}' | jq
-
-DATASET_ID=$(curl -sS -X POST "$FN_HOST/global/datasets" "${AUTH[@]}" -d '{
-  "name": "test_dataset",
-  "host": "your-database-host.example.com",
-  "port": 5432,
-  "type": "postgres",
-  "secret_label": "test-dataset-creds",
-  "read_schema": "public"
-}' | jq -r '.id')
-
-curl -sS "$FN_HOST/global/datasets/$DATASET_ID/healthcheck" "${AUTH[@]}" | jq
+curl --silent "$FN_HOST/datasets/" \
+    --header "Authorization: Bearer $TOKEN" | jq .
 ```
 
-The healthcheck connects to the database with the stored login. A failure is reported in the body, with a status of 200. If it fails, the message says why: a wrong host or port, a wrong login, or a cluster firewall in between. The healthcheck covers PostgreSQL and SQL Server datasets.
 
-If you registered a throwaway dataset, remove it so the name is free: `DELETE /global/datasets/$DATASET_ID`, and then `DELETE /global/secrets/test-dataset-creds?force=true`. Without `force` the secret is refused while an enabled dataset still uses it.
+## 6. Register a container registry and allowlist an image
 
-Whether a **task** can reach the database is a separate question, because task pods are limited by the network policy. A database on a private address works by default. For any other address, list it in `taskNetworkPolicy.datasetEgress` ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)).
-
-
-## 7. Run the chart's own tests
+The FN controls which images can run against your data via a registry allowlist. First register the registry:
 
 ```sh
-helm test federatednode -n federated-node --logs
+curl --silent --location "$FN_HOST/registries/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "url": "ghcr.io/your-org",
+        "username": "your-github-username",
+        "password": "your-github-PAT"
+    }' | jq .
 ```
 
-With `smoketests: true` in your values, the tests also create and delete real rows. The full list of checks for a node is the repo's [deploy and health checklist](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/project/QA/deploy-and-health.md).
+Then allowlist a specific image (only needed if `federatedNode.enable_image_whitelist: true`):
+
+```sh
+curl --silent --location "$FN_HOST/containers" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "test-analysis",
+        "registry": "ghcr.io/your-org",
+        "tag": "1.0"
+    }' | jq .
+```
+
+> **Note:** Image whitelisting is off by default (`federatedNode.enable_image_whitelist: false`). When off, any image from a registered registry can run. Enable it for tighter control in production.
 
 
-## Next steps
+## 7. Submit a test task
 
-- [Datasets](./Datasets): register the databases tasks will read from.
-- Set up a project: its repositories, its dataset, and the sensors. The repo's [MANAGEMENT.md](https://github.com/Aridhia-Open-Source/PHEMS_federated_node/blob/beta/MANAGEMENT.md) walks through it.
-- [Researcher guide](./Researcher-Guide): how a researcher asks for a task, once the project is enabled.
-- [Operations](./Operations): looking after a running node.
+```sh
+TASK=$(curl --silent --location "$FN_HOST/tasks/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "smoke-test",
+        "executors": [
+            {
+                "image": "ghcr.io/your-org/test-analysis:1.0"
+            }
+        ],
+        "tags": {
+            "dataset_id": 1
+        },
+        "description": "Post-deploy smoke test"
+    }')
+
+echo $TASK | jq .
+TASK_ID=$(echo $TASK | jq -r '.task_id')
+```
+
+Watch the task pod appear in the tasks namespace:
+
+```sh
+kubectl get pods -n tasks
+```
+
+Check task status:
+
+```sh
+curl --silent "$FN_HOST/tasks/$TASK_ID" \
+    --header "Authorization: Bearer $TOKEN" | jq '.status'
+```
+
+
+## 8. Retrieve results
+
+Once status is `COMPLETE`:
+
+```sh
+curl --silent "$FN_HOST/tasks/$TASK_ID/results" \
+    --header "Authorization: Bearer $TOKEN" \
+    --output results.tar.gz
+
+tar -tzf results.tar.gz
+```
+
+If `taskReview` is enabled in your values, an admin must approve results before they can be retrieved. See [Task Review](./task-review).
+
+> **Note:** The cleanup CronJob removes task results and related Kubernetes resources daily at noon, after `cleanupTime` days (default: 3). Retrieve results before then.
+
+
+## All checks passed?
+
+Your Federated Node is working. Next steps:
+
+- Set up users and dataset permissions → [User Roles](./user-roles) and [Using the API](./using-the-api)
+- Enable the results review workflow → [Task Review](./task-review)
+- Deploy the Task Controller for outbound-only mode → [Task Controller Overview](https://github.com/Aridhia-Open-Source/federated-node-task-controller/wiki)
+- Build analytics containers → [Analytics Container Development](./analytics-container-development)

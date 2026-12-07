@@ -1,211 +1,373 @@
 # Datasets
 
-A dataset tells the Federated Node where a research database lives and how a task connects to it. The node stores the connection details. It never copies or centralises the data.
+A dataset tells the Federated Node where a research database lives and how a task should connect to it. The FN stores the connection details and per-dataset permissions - it never copies or centralises the data.
 
-This page covers the database types a node supports, how to register one, what each field does, how a project gets to use it, and what changes when you edit or switch it off. Registering, editing and deleting datasets is an admin job.
+There are two kinds of dataset:
 
-Every example assumes `$FN` is your node's address and `${AUTH[@]}` is an admin's bearer token header, as set up in [Using the API](./Using-The-API#authentication).
+- **Server datasets** - a database server the task connects to over the network: PostgreSQL, Microsoft SQL Server, MySQL, MariaDB or Oracle. The FN keeps the credentials in a Kubernetes secret.
+- **File datasets** - an embedded database file (DuckDB or SQLite) sitting on a volume. The file is mounted read-only into the task pod. There is no server, host or credentials.
 
-
-## How datasets fit in
-
-A dataset is a **global resource**: an admin registers it once, and then **assigns** it to each project that may use it. A task runs against one dataset, which is:
-
-- the dataset named in the task spec's `dataset` field, if it is assigned to the project and switched on; or
-- the project's **default dataset**, if the spec names none. The first dataset assigned to a project becomes its default.
-
-The task's container is given the database login and the schema names as environment variables ([Analytics container development](./Analytics-Container-Development)). The dataset's credentials never appear in the spec or in the API.
+Registering, updating and deleting datasets needs the `can_admin_dataset` permission (Administrator or above). See [User roles](./User-Roles).
 
 
-## Supported dataset types
+## Supported engines
 
-A dataset is always a database server the node connects to over the network.
+| `type` | Kind | ODBC driver used in `CONNECTION_STRING` | Minimum FN version |
+|---|---|---|---|
+| `postgres` (default) | Server | `PostgreSQL ANSI` | any |
+| `mssql` | Server | `ODBC Driver 18 for SQL Server` | any |
+| `mysql` | Server | `MySQL ODBC 9.3 ANSI Driver` | any |
+| `mariadb` | Server | `MariaDB ODBC 3.2 Driver` | any |
+| `oracle` | Server | `Oracle ODBC Driver` | any |
+| `duckdb` | File | `DuckDB Driver` | **v1.21.0** |
+| `sqlite` | File | `SQLite3` | **v1.21.0** |
 
-| `type` | Database | ODBC driver in `CONNECTION_STRING` |
-|---|---|---|
-| `postgres` (the default) | PostgreSQL | `PostgreSQL ANSI` |
-| `mssql` | Microsoft SQL Server | `ODBC Driver 18 for SQL Server` |
-| `mysql` | MySQL | `MySQL ODBC 9.3 ANSI Driver` |
-| `mariadb` | MariaDB | `MariaDB ODBC 3.2 Driver` |
-| `oracle` | Oracle | `Oracle ODBC Driver` |
+> **DuckDB and SQLite need v1.21.0 or later.** Older releases reject `"type": "duckdb"` with `DB type duckdb is not supported.` Upgrade the Helm chart to 1.21.0+ before following the [file datasets](#file-datasets-duckdb-and-sqlite) section. The upgrade runs a database migration that adds the `volume_claim` and `path` columns to the datasets table.
 
-Any other `type` is refused with `DB type <type> is not supported.`
-
-### ODBC drivers
-
-The task connects with the ODBC driver in the table, so the **analytics container needs that driver installed**. The FN task base images, `python-base` and `r-base`, include all five ([Federated-Node-Task-Base-Images](https://github.com/Aridhia-Open-Source/Federated-Node-Task-Base-Images)). If you build on another base image, install the driver yourself. The exact connection string for each type is in [Analytics container development](./Analytics-Container-Development#connection_string-format).
+The analytics container needs the matching ODBC driver installed. The [FN task base images](https://github.com/Aridhia-Open-Source/Federated-Node-Task-Base-Images) (Python and R) include all of them.
 
 
 ## Dataset fields
 
-| Field | Required | Description |
-|---|---|---|
-| `name` | yes | The **database name** on that host, not a display label. Stored lowercase. Names are unique across the node (a taken name is a `409`). This is also the name researchers use in `spec.dataset`. |
-| `host` | yes | The database host name or address. |
-| `port` | yes | The database port, as a number between 1 and 65535. There is **no default**: set it for every type, including PostgreSQL (`5432`), SQL Server (`1433`), MySQL and MariaDB (`3306`) and Oracle (`1521`). |
-| `secret_label` | yes | The label of the global secret that holds the database login, with the keys `USERNAME` and `PASSWORD`. It must exist and be switched on. |
-| `type` | no | One of the types above. Defaults to `postgres`. |
-| `read_schema` | no | The schema tasks read from. Given to the task as `CDM_SCHEMA`. |
-| `write_schema` | no | The schema tasks may write results into. Given as `WRITE_SCHEMA`. It must already exist, with write rights for the dataset's user. |
-| `extra_connection_args` | no | Extra connection text, up to 4096 characters, stored with the dataset for reference. The task's connection string is built without it: see [Connection options](#connection-options). |
-| `enabled` | no | Defaults to `true`. |
+| Field | Server datasets | File datasets | Description |
+|---|---|---|---|
+| `name` | required | required | Unique name. Lower-cased on save. For server datasets this is also the **database name** used in the connection string. |
+| `type` | optional | required | Engine, from the table above. Defaults to `postgres`. |
+| `host` | required | not allowed | Database hostname |
+| `port` | recommended | not allowed | Database port. **Defaults to `5432` for every server engine**, so always set it for anything other than PostgreSQL. |
+| `username` | required on create | not allowed | Stored in a Kubernetes secret, never in the FN database |
+| `password` | required on create | not allowed | Stored in a Kubernetes secret, never in the FN database |
+| `schema` | optional | optional | Read schema, passed to tasks as `CDM_SCHEMA`. Defaults to `main` for file datasets. |
+| `schema_write` | optional | not allowed | Write schema, passed to tasks as `WRITE_SCHEMA` |
+| `extra_connection_args` | optional | optional | Appended to the end of the ODBC connection string, e.g. `Encrypt=yes;TrustServerCertificate=no;` |
+| `volume_claim` | not allowed | required | Name of a PVC in the tasks namespace that holds the file |
+| `path` | not allowed | required | Path to the file, relative to the root of the volume. Must not start with `/` or contain `..` |
+| `repository` | optional | optional | Link to a GitHub repository for [outbound mode](./Outbound-connection-only-mode). Only one dataset can be linked to a given repository. |
+| `catalogue` | optional | optional | Object with `title`, `description` and optional `version` |
+| `dictionaries` | optional | optional | List of objects with `table_name`, `field_name`, `description` and optional `label` |
 
-Field types are strict: `port` must be a number, not `"5432"`, and `enabled` a boolean. `revoked` is not accepted on create: an admin revokes a dataset with a `PATCH`.
-
-`username`, `password` and `project_id` are refused with a message saying what to do instead: credentials go in a secret, and a dataset is assigned to a project afterwards.
-
-**Create ignores fields it does not know.** A misspelled field still returns `201`, with that value unset. Read the dataset back to check it. (`PATCH` is stricter: it refuses unknown fields.)
+The examples below assume `$FN_HOST` and an admin `$TOKEN` are set, as in [Using the API](./Using-The-API).
 
 
-## Register a dataset
+## Server datasets
 
-### 1. Store the database login
+Every server engine uses the same request shape - only `type`, `port` and any `extra_connection_args` change.
 
-Create a global secret. The keys must be `USERNAME` and `PASSWORD`:
+### PostgreSQL
 
 ```sh
-curl -sS -X POST "$FN/global/secrets" "${AUTH[@]}" -d '{
-  "label": "omop-creds",
-  "provider": "K8S",
-  "values": {"USERNAME": "fn_reader", "PASSWORD": "<db password>"}
-}' | jq
+curl --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "omop_cdm",
+        "type": "postgres",
+        "host": "postgres.your-institution.example.com",
+        "port": 5432,
+        "username": "fn_reader",
+        "password": "db_password",
+        "schema": "cdm",
+        "schema_write": "results",
+        "extra_connection_args": "sslmode=require;"
+    }'
 ```
 
-Use a dedicated, read-only database account scoped to exactly the schema you intend to expose, not an application or admin account. The secret is stored in Kubernetes. The database keeps only a reference, and no call returns the values.
+### Microsoft SQL Server
+
+```sh
+curl --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "omop_cdm",
+        "type": "mssql",
+        "host": "mssql.your-institution.example.com",
+        "port": 1433,
+        "username": "fn_reader",
+        "password": "db_password",
+        "schema": "dbo",
+        "extra_connection_args": "Encrypt=yes;TrustServerCertificate=no;"
+    }'
+```
+
+ODBC Driver 18 encrypts by default and validates the server certificate. If the server uses a self-signed certificate, use `TrustServerCertificate=yes;` instead.
+
+### MySQL
+
+```sh
+curl --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "omop_cdm",
+        "type": "mysql",
+        "host": "mysql.your-institution.example.com",
+        "port": 3306,
+        "username": "fn_reader",
+        "password": "db_password",
+        "schema": "omop_cdm"
+    }'
+```
+
+MySQL has no separate schema level - a schema is a database - so `schema` is usually the same as `name`.
+
+### MariaDB
+
+```sh
+curl --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "omop_cdm",
+        "type": "mariadb",
+        "host": "mariadb.your-institution.example.com",
+        "port": 3306,
+        "username": "fn_reader",
+        "password": "db_password",
+        "schema": "omop_cdm"
+    }'
+```
+
+### Oracle
+
+```sh
+curl --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "orclpdb1",
+        "type": "oracle",
+        "host": "oracle.your-institution.example.com",
+        "port": 1521,
+        "username": "fn_reader",
+        "password": "db_password",
+        "schema": "CDM"
+    }'
+```
+
+For Oracle, `name` is the service name: the connection string uses `DBQ=<host>:<port>/<name>`, and the name is also passed to the task as `ORACLE_SID`.
+
+### What happens on registration
+
+- The connection details go into the FN database. The username and password go into a Kubernetes secret named `<host>-<name>-creds`, created in both the FN namespace and the tasks namespace.
+- A Keycloak resource and admin policy are created for the dataset, so access can be granted per user. See [Architecture](./Architecture).
+- If DB liveness is enabled (the default), each task pod first checks the database is reachable before the analytics container starts.
+
+The response contains the new dataset's id and URL:
+
+```json
+{ "dataset_id": 1, "url": "https://<host>/datasets/omop_cdm" }
+```
+
+
+## File datasets (DuckDB and SQLite)
+
+> Requires FN **v1.21.0** or later. If you are on an older release, upgrade the chart first - see [Deploy: Core](./Deploy-Core).
+
+File datasets let you publish a single DuckDB or SQLite file without running a database server. The file lives on a volume, and every task against the dataset gets that volume mounted **read-only** at `/mnt/dataset`. Because the mount is read-only, any number of tasks can read the same file at once and no task can change it.
+
+Setting one up has two steps: make the file available as a PVC in the tasks namespace, then register the dataset pointing at it.
+
+### 1. Make the file available as a volume
+
+The simplest way is the `datasetVolumes` Helm value. Each entry creates a static `ReadOnlyMany` PersistentVolume, plus a PVC with the same `name` in the tasks namespace. Set exactly one storage backend per entry.
+
+```yaml
+datasetVolumes:
+  - name: clinic-files          # PVC name - used as the dataset's volume_claim
+    capacity: 10Gi              # optional, defaults to 10Gi
+    mountOptions: []            # optional
+    azure:
+      shareName: datasets
+      secretName: azure-storage-secret   # optional, this is the default
+      secretNamespace: tasks             # optional
+```
+
+The other backends:
+
+```yaml
+    # On-prem / single node, a directory on the node
+    local:
+      path: /data/datasets
+
+    # AWS EFS
+    aws:
+      fileSystemId: fs-xxxxxxxx
+      accessPointId: fsap-xxxxxxxx   # optional
+
+    # GCP, a GCS bucket via GCS FUSE
+    gcp:
+      bucketName: my-datasets-bucket
+
+    # NFS
+    nfs:
+      url: nfs.example.com
+      path: /exports/datasets
+```
+
+Then upgrade the release, and check the PVC is `Bound`:
+
+```sh
+helm upgrade federatednode federated-node/federated-node -f values.yaml
+kubectl get pvc clinic-files -n <tasks namespace>
+```
+
+You can also create the PVC yourself instead of using `datasetVolumes`. Any PVC in the tasks namespace works, as long as it supports `ReadOnlyMany` (or the task pods all land on one node).
+
+Copy the database file onto the storage, e.g. upload `clinic.duckdb` to the root of the `datasets` Azure file share. The `path` you register is relative to the root of that volume.
 
 ### 2. Register the dataset
 
-Every type uses the same request. Only `type`, `port` and the schemas change.
-
-**PostgreSQL**
+DuckDB:
 
 ```sh
-curl -sS -X POST "$FN/global/datasets" "${AUTH[@]}" -d '{
-  "name": "omop_cdm",
-  "host": "postgres.your-institution.example.com",
-  "port": 5432,
-  "type": "postgres",
-  "secret_label": "omop-creds",
-  "read_schema": "cdm",
-  "write_schema": "results"
-}' | jq
+curl --location "$FN_HOST/datasets/" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "name": "clinic-duckdb",
+        "type": "duckdb",
+        "volume_claim": "clinic-files",
+        "path": "clinic.duckdb"
+    }'
 ```
 
-**Microsoft SQL Server**
+SQLite is the same with `"type": "sqlite"` and a path to a `.sqlite`/`.db` file. Files in subfolders are fine, e.g. `"path": "2026/clinic.duckdb"`.
 
-```sh
-curl -sS -X POST "$FN/global/datasets" "${AUTH[@]}" -d '{
-  "name": "omop_cdm",
-  "host": "mssql.your-institution.example.com",
-  "port": 1433,
-  "type": "mssql",
-  "secret_label": "omop-creds",
-  "read_schema": "dbo"
-}' | jq
+`host`, `port`, `username`, `password` and `schema_write` are rejected for file datasets. `schema` defaults to `main`, which is the default schema in both DuckDB and SQLite. No Kubernetes secret is created.
+
+When a task is submitted, the FN checks the PVC exists and fails the request with `Volume claim <name> for dataset <dataset> not found` if it doesn't, rather than leaving the pod stuck in `Pending`.
+
+### What the task sees
+
+| Variable | Example |
+|---|---|
+| `DATASET_TYPE` | `duckdb` |
+| `DATASET_PATH` | `/mnt/dataset/clinic.duckdb` |
+| `CDM_SCHEMA` | `main` |
+| `CONNECTION_STRING` | `driver={DuckDB Driver};Database=/mnt/dataset/clinic.duckdb;access_mode=read_only;` |
+
+For SQLite, the connection string opens the file read-only and immutable:
+
+```
+driver={SQLite3};Database=file:/mnt/dataset/clinic.sqlite?mode=ro&immutable=1;
 ```
 
-**MySQL and MariaDB**
+`WRITE_SCHEMA`, `ORACLE_SID`, `DB_USER` and `DB_PSW` are not set, and the DB liveness check is skipped since there is no server. Write results to the results folder, not to the database - see [Analytics container development](./Analytics-Container-Development).
 
-```sh
-curl -sS -X POST "$FN/global/datasets" "${AUTH[@]}" -d '{
-  "name": "omop_cdm",
-  "host": "mysql.your-institution.example.com",
-  "port": 3306,
-  "type": "mysql",
-  "secret_label": "omop-creds",
-  "read_schema": "omop_cdm"
-}' | jq
+A task can use the ODBC connection string, or open the file directly with the native library:
+
+```python
+import os
+import duckdb
+
+con = duckdb.connect(os.environ["DATASET_PATH"], read_only=True)
+print(con.sql(f"SELECT count(*) FROM {os.environ['CDM_SCHEMA']}.person").fetchall())
 ```
 
-For MariaDB, set `"type": "mariadb"`. These engines have no separate schema level (a schema is a database), so `read_schema` is usually the same as `name`.
-
-**Oracle**
-
-```sh
-curl -sS -X POST "$FN/global/datasets" "${AUTH[@]}" -d '{
-  "name": "orclpdb1",
-  "host": "oracle.your-institution.example.com",
-  "port": 1521,
-  "type": "oracle",
-  "secret_label": "omop-creds",
-  "read_schema": "CDM"
-}' | jq
+```r
+library(DBI)
+con <- dbConnect(duckdb::duckdb(), Sys.getenv("DATASET_PATH"), read_only = TRUE)
 ```
 
-For Oracle, `name` is the **service name**: the connection string uses `DBQ=<host>:<port>/<name>`.
+The `db_query` pre-fetch option is only available for server datasets. With a file dataset the task reads the file directly.
 
-The response is the new dataset, with its `id`, `slug`, `url`, `enabled` and `revoked` flags, and the secret it uses (never its values). Keep the `id`: assigning and managing the dataset use it.
+### Limitations
 
-### Connection options
-
-The connection string the task gets is built from `host`, `port`, `name` and the login. If your database needs more options, add them in your analysis code. For SQL Server, ODBC Driver 18 encrypts by default and validates the server's certificate, so a server with a self-signed certificate needs `TrustServerCertificate=yes;` added to the string by the analysis. A server whose certificate your container trusts needs nothing.
-
-
-## Check it works
-
-```sh
-curl -sS "$FN/global/datasets/$DATASET_ID/healthcheck" "${AUTH[@]}" | jq
-```
-
-This logs in to the database with the stored credentials and runs a trivial query, so you find out now and not when the first task fails. A failure shows in the body, with a status of 200 and no secret values. The healthcheck covers PostgreSQL and SQL Server datasets. `GET /global/healthcheck` checks every dataset at once.
-
-Three more things must be right before a task can reach the database:
-
-- The cluster's network policy must allow task pods to reach it. Databases on private addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) are allowed by default. For any other address, **add the database to `taskNetworkPolicy.datasetEgress`** in the chart values ([Deploy: Core](./Deploy-Core#let-tasks-reach-their-dataset)). Without that, tasks time out on connecting.
-- The database login must be able to read `read_schema` and, if tasks write, `write_schema`.
-- The analytics image must have the ODBC driver for the dataset's type (see above).
-
-Then assign it to a project: `PUT /projects/<project id>/datasets/<dataset id>`. The body is optional and may hold `{"enabled": true}`.
+- The file is read-only. To publish new data, replace the file on the storage (or register a new `path`) - running tasks keep the file they opened.
+- Make sure the file isn't being written to while tasks read it. For DuckDB, close all writers and checkpoint the file before copying it into place.
 
 
 ## Managing datasets
 
-### List and read
+### List and fetch
 
 ```sh
-curl -sS "$FN/global/datasets" "${AUTH[@]}" | jq
-curl -sS "$FN/global/datasets/$DATASET_ID" "${AUTH[@]}" | jq
+curl "$FN_HOST/datasets/" --header "Authorization: Bearer $TOKEN"
+curl "$FN_HOST/datasets/1" --header "Authorization: Bearer $TOKEN"
+curl "$FN_HOST/datasets/omop_cdm" --header "Authorization: Bearer $TOKEN"
 ```
 
-The list is paginated. A dataset is read by its numeric `id`.
+Credentials are never returned.
 
 ### Update
 
-`PATCH` only the fields you want to change. At least one is needed, and a field the dataset does not have is refused.
+`PATCH` only the fields you want to change. Changing `username` or `password` updates the Kubernetes secret; changing `host` or `name` recreates it under the new name.
 
 ```sh
-curl -sS -X PATCH "$FN/global/datasets/$DATASET_ID" "${AUTH[@]}" -d '{"write_schema": "results_v2"}' | jq
+curl --request PATCH "$FN_HOST/datasets/1" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{
+        "password": "rotated_password",
+        "schema_write": "results_v2"
+    }'
 ```
 
-A task is **pinned** to the configuration it was created with. The dataset's host, port, type and schemas are copied into each task when it is created, and the node checks before launch that they still hold. If you change them, tasks created earlier that have not started yet fail, with a message saying what changed.
+For a file dataset, point it at a new file:
 
-To switch a dataset to another login, send a new `secret_label`. To rotate the password, write the secret again: `PATCH /global/secrets/<label>` with `{"values": {"USERNAME": "...", "PASSWORD": "..."}}`. It reaches work already running.
-
-### Switch it off
-
-| To stop | Do this |
-|---|---|
-| One project using the dataset | `PATCH /projects/<id>/datasets/<dataset id>` with `{"enabled": false}` |
-| Every project using it | `PATCH /global/datasets/<id>` with `{"enabled": false}` (or `{"revoked": true}`, admin only) |
-| Its login | Switching off the secret (`PATCH /global/secrets/<label>`) also switches off the datasets and repositories that use it |
-
-A pending task whose dataset is switched off does not start, and its `state_cause` says why. Turning a dataset back on is refused with a `409` while its secret is switched off or deleted. [Operations](./Operations#switch-things-on-and-off) has the full list of switches.
+```sh
+curl --request PATCH "$FN_HOST/datasets/2" \
+    --header 'Content-Type: application/json' \
+    --header "Authorization: Bearer $TOKEN" \
+    --data '{ "path": "clinic-2026-10.duckdb" }'
+```
 
 ### Delete
 
-`DELETE /global/datasets/<id>` is a **soft delete**: the dataset disappears from the API and the name is free again, but the record stays for the tasks and results that used it. If projects still use the dataset, the delete is refused with a `409` that lists them. Add `?force=true` to revoke and remove those project resources too. The dataset's secret is left alone, because other datasets may share it. Prefer switching a dataset off.
+Deletes the dataset record, its credentials secret, and any catalogue and dictionaries. For file datasets the PVC and the file are left alone.
+
+```sh
+curl --request DELETE "$FN_HOST/datasets/1" --header "Authorization: Bearer $TOKEN"
+```
+
+### Catalogue and dictionaries
+
+You can describe a dataset when you register it, so researchers know what's in it without seeing the data:
+
+```json
+{
+    "name": "omop_cdm",
+    "...": "connection fields as above",
+    "catalogue": {
+        "title": "OMOP CDM extract",
+        "description": "Inpatient episodes 2018-2025",
+        "version": "5.4"
+    },
+    "dictionaries": [
+        {
+            "table_name": "person",
+            "field_name": "year_of_birth",
+            "label": "Year of birth",
+            "description": "Patient year of birth"
+        }
+    ]
+}
+```
+
+Read them back with:
+
+```sh
+curl "$FN_HOST/datasets/omop_cdm/catalogue" --header "Authorization: Bearer $TOKEN"
+curl "$FN_HOST/datasets/omop_cdm/dictionaries" --header "Authorization: Bearer $TOKEN"
+curl "$FN_HOST/datasets/omop_cdm/dictionaries/person" --header "Authorization: Bearer $TOKEN"
+```
+
+### Granting access
+
+Researchers with the `User` role can't run tasks against a dataset until they're granted access to it. See [Grant a user access to a dataset](./Using-The-API#grant-a-user-access-to-a-dataset).
+
 
 ## Troubleshooting
 
-| Error or symptom | Cause |
+| Error | Cause |
 |---|---|
-| `400` `username and password are not accepted` | The login goes in a secret. Create it with `POST /global/secrets` and pass `secret_label`. |
-| `400` `project_id is not accepted` | Datasets are global. Assign one with `PUT /projects/<id>/datasets/<dataset id>`. |
-| `400` `DB type ... is not supported.` | `type` is not one of the five above. |
-| `400` `Invalid dataset: ...` | A required field is missing or has the wrong type, such as a `port` sent as a string. |
-| `400` `Secret ... does not exist` or `is disabled` | `secret_label` names a secret that is missing or switched off. |
-| `409` `Dataset ... already exists` | The name is taken, ignoring case. |
-| `409` on delete | Projects still use the dataset. The response lists them. |
-| A task times out connecting | The database is not reachable from the tasks namespace. Add it to `taskNetworkPolicy.datasetEgress`, and check the host and `port`. |
-| A task cannot load the driver | The analytics image lacks the ODBC driver for the dataset's type. |
-| A pending task fails with a message about a changed dataset | The dataset was edited after the task was created. |
+| `DB type duckdb is not supported.` | FN is older than v1.21.0 - upgrade the chart |
+| `host is required` | Server dataset registered without `host` |
+| `username and password are required` | Server dataset created without credentials |
+| `volume_claim, path not allowed for postgres datasets` | File fields sent with a server `type` (check `type` is set) |
+| `host, port, ... not allowed for duckdb datasets` | Server fields sent for a file dataset |
+| `path must be relative and can't contain '..'` | `path` starts with `/` or escapes the volume |
+| `Volume claim <name> for dataset <dataset> not found` | The PVC doesn't exist in the tasks namespace |
+| Task pod waits on the DB liveness init container | The server isn't reachable from the tasks namespace, or `port` is wrong (remember it defaults to `5432`) |
+| `Repository is already linked to another dataset` | `PATCH` the other dataset with `"repository": null` first |

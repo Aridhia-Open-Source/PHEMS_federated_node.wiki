@@ -1,6 +1,6 @@
 # Prerequisites
 
-Before deploying the Federated Node 2.x, make sure the following are in place.
+Before deploying the Federated Node, make sure the following are in place.
 
 
 ## Required tools
@@ -11,94 +11,78 @@ Before deploying the Federated Node 2.x, make sure the following are in place.
 | `helm` (v3+) | Deploy the FN chart | [helm.sh/docs/intro/install](https://helm.sh/docs/intro/install/) |
 | `jq` | Parse API responses in shell examples | [stedolan.github.io/jq](https://stedolan.github.io/jq/download/) |
 
-An example `values.yaml` is in [Deploy: Core](./Deploy-Core), and the platform guides add the storage, ingress and certificate settings for each platform.
+Example `values.yaml` files for each platform are provided throughout the deploy guides in this documentation.
 
 
 ## Required infrastructure
 
 ### Kubernetes cluster
 
-Any CNCF-conformant Kubernetes cluster works. Each platform has its own guide with its prerequisites and known issues:
+Any CNCF-conformant Kubernetes cluster works. Tested platforms:
 
-- [Azure Kubernetes Service (AKS)](./Deploy-Azure)
-- [AWS Elastic Kubernetes Service (EKS)](./Deploy-AWS)
-- [Google Kubernetes Engine (GKE)](./Deploy-GCP)
-- [On-premises (RKE2, k3s, kubeadm)](./Deploy-On-Premises)
+- Azure Kubernetes Service (AKS)
+- AWS Elastic Kubernetes Service (EKS)
+- Google Kubernetes Engine (GKE)
+- On-premises (RKE2)
 
-Size the cluster for the base pods plus your analytics task pods. Start with 4 vCPU and 8 GB RAM per node. A task pod gets 500m CPU and 1 GiB of memory by default and may use up to 2 CPU and 4 GiB, and a task spec may ask for up to 4 CPU and 16 GiB. These are `taskCompute.default` and `taskCompute.max`, so size your nodes for the number of tasks you expect to run at once.
+Other CNCF-conformant distributions should work but have not been formally tested.
 
-The cluster's network plugin (CNI) must **enforce NetworkPolicy**: Calico, Cilium, or your cloud's network policy add-on. The chart denies a task pod all traffic except cluster DNS, the private address ranges in `taskNetworkPolicy.privateEgress` and the dataset databases you list in `taskNetworkPolicy.datasetEgress`. On a CNI that ignores NetworkPolicy, that rule does nothing.
+Minimum recommended node specs: **4 vCPU / 8 GB RAM**. Analytics task pods spin up alongside the base FN pods, so size your cluster for your expected concurrent workload.
 
-### PostgreSQL
+### PostgreSQL database
 
-The FN needs a PostgreSQL server that the cluster can reach, with an admin login. It needs its own databases on it (`fn_nexus` for nexus-api, `keycloak_db` and `dagster`), not your research data. By default the chart creates them and their roles for you, and nexus-api creates its tables on first start.
+The FN needs a PostgreSQL instance for its own internal metadata (users, datasets, task records, audit logs). This is **not** the database containing your research data.
 
-Have ready the hostname, the port, and the admin login and password. On a managed service (Azure, RDS, Cloud SQL) the admin is not called `postgres`: you set it in `db.superuser`. If the server requires TLS, set `db.enforceSSL`.
+- PostgreSQL 12+ works (managed or self-hosted)
+- The FN creates its own schema on first startup via Alembic migrations
+- You need the hostname, port, database name, username, and password ready before deploying
 
-If a DBA owns the databases and you have no admin login, the chart can instead use roles and databases that already exist. [Deploy: Core](./Deploy-Core#databases) covers both.
+### Persistent storage
 
-Back up Keycloak's database as well as nexus-api's. They are separate databases on the same server. Restoring only nexus-api's gives you a node that knows its datasets and projects but has lost every login.
+The FN needs a persistent volume to temporarily hold task results between job completion and the researcher retrieving them. Four storage backends are supported:
 
-### Shared storage
+- **Azure File Share** - for AKS deployments
+- **AWS EFS** - for EKS deployments
+- **Google Cloud Storage** - For GKE deployments
+- **NFS** - cloud-agnostic, on-prem friendly
+- **Local host path** - single-node / development only
 
-Task pods and Dagster's run pods write results to the same volume, so it must be **ReadWriteMany**. ReadWriteOnce disks do not work. Supported backends:
+See the platform-specific deploy guide for configuration details.
 
-- **Azure Files** - for AKS
-- **AWS EFS** - for EKS (the EFS CSI driver and an access point are needed)
-- **NFS** - cloud-agnostic, on-prem friendly. On GKE, use Filestore
-- **Local host path** - single node and development only
+## Critical: pre-install Gateway API and Traefik CRDs
 
-The choice is made at install time and is awkward to change later, because it means recreating the volumes. The per-run result folders are not removed after delivery, so size the volume for the output of every run you expect to keep.
-
-### A hostname and a certificate
-
-The node needs a DNS name pointing at Traefik, and a TLS certificate for it. Either create the certificate yourself, or have cert-manager get and renew one. The chart's own cert-manager issuer covers Azure DNS and Route 53. Your platform guide says what to do elsewhere.
-
-### A git host and two repositories
-
-Tasks are asked for through git, so every project needs a **trigger repository** and a **results repository**. They can be the same repository, as long as the directories used for each do not overlap. They must already exist: the node does not create them. Use either:
-
-- **GitHub**, with a GitHub App installed on the repositories (read and write on Contents and Pull requests).
-- **Gitea**, with an OAuth2 application for the admin user.
-
-### Network access
-
-Outbound HTTPS to `ghcr.io` (images), to your git host (`api.github.com` for GitHub), and to wherever your analytics images live. If the cluster has no internet egress, mirror the FN images and your analytics images into an internal registry.
-
-Nothing needs to call into the node to start a task. Admins who use the API reach nexus-api over HTTPS through Traefik, so one address must be reachable from their workstations or VPN.
-
-
-## Install the Gateway API and Traefik CRDs
-
-If you use the chart's Traefik (`traefik.enabled: true`, recommended for production), two sets of Kubernetes CRDs must exist before `helm install`. The chart refuses to install without them, and says so. This is a one-time step per cluster. From a checkout of the [repository](https://github.com/Aridhia-Open-Source/PHEMS_federated_node):
+If you plan to use Traefik as the ingress controller (`traefik.enabled: true`, recommended for production), you **must** install two sets of Kubernetes CRDs before running `helm install`. The chart will fail at install time with a clear error message if these are missing.
 
 ```sh
-./scripts/gateway-api-installer.sh
+# 1. Gateway API CRDs
+kubectl apply --server-side -f \
+  "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.4.0/standard-install.yaml"
+
+# 2. Traefik CRDs
+kubectl apply --server-side -f \
+  "https://raw.githubusercontent.com/traefik/traefik/v3.6/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml"
 ```
 
-It applies the Gateway API CRDs (version 1.4.0 unless you pass another) and the Traefik CRDs, with server-side apply. Skip this only if you set `traefik.enabled: false` and bring your own ingress.
-
+This is a one-time step per cluster. If you are deploying without Traefik (`traefik.enabled: false`), you can skip it.
 
 ## Notes on secrets
 
-Credentials are Kubernetes secrets, not values in your `values.yaml`. The chart creates most of them (database passwords, Keycloak credentials, the Dagster login). [Deploy: Core](./Deploy-Core#3-create-the-namespace-and-the-secrets-you-must-provide) lists the few you have to create.
+The FN values file supports referencing pre-created Kubernetes secrets rather than embedding credentials as plain text. This is strongly recommended for production.
 
-A few characters cause problems in shell `--from-literal` commands: `"` must be escaped as `\"`, and `%` needs special handling. When in doubt, use a YAML manifest and pre-encode the value with `echo -n "yourvalue" | base64`.
+A few characters cause problems in shell `--from-literal` commands: `"` must be escaped as `\"`, and `%` requires special handling. When in doubt, use the YAML manifest approach and pre-encode values with `echo -n "yourvalue" | base64`.
 
-Create the namespace before the secrets. Secrets created in the wrong namespace are not visible to the FN pods:
+If you plan to deploy into a **non-default namespace**, create it before creating any secrets - secrets created in the wrong namespace won't be visible to the FN pods:
 
 ```sh
-kubectl create namespace federated-node
+kubectl create namespace <your-namespace>
 ```
-
-Git and dataset credentials are not Helm secrets. You register them through the API after the install, as global secrets.
 
 
 ## Next step
 
-Follow [Deploy: Core](./Deploy-Core), which covers the steps common to every platform, and add the guide for your platform alongside it:
+Follow the deploy guide for your platform - start with [Deploy: Core](./deploy-core), which covers steps common to all platforms, then add your platform-specific guide alongside it:
 
-- [Deploy: Azure (AKS)](./Deploy-Azure)
-- [Deploy: AWS (EKS)](./Deploy-AWS)
-- [Deploy: GCP (GKE)](./Deploy-GCP)
-- [Deploy: On-Premises](./Deploy-On-Premises)
+- [Deploy: Azure (AKS)](./deploy-azure)
+- [Deploy: AWS (EKS)](./deploy-aws)
+- [Deploy: GCP (GKE)](./deploy-gcp)
+- [Deploy: On-Premises](./deploy-onprem)
